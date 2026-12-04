@@ -45,7 +45,7 @@ func TestHomeRendersCollageWithRecentActivity(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("home = %d", w.Code)
 	}
-	for _, want := range []string{`class="cols"`, "what's new", "hello wall", "hotlinewebring.club/subcult_tv-onnwee/next", "/cgi-bin/", "h-card", "/buttons.html"} {
+	for _, want := range []string{`name="google-site-verification"`, `name="msvalidate.01"`, `class="cols"`, "what's new", "hello wall", "hotlinewebring.club/subcult_tv-onnwee/next", "/cgi-bin/", "h-card", "/buttons.html"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("home page missing %q", want)
 		}
