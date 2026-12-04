@@ -67,7 +67,7 @@
     const command = raw.toLowerCase();
     if (command === "safe" || command === "win") {
       window.deadwebDisplay?.setMode(command === "safe" ? "safe" : "retro");
-      output.textContent = (output.textContent + "\n\nC:\\> " + raw + "\n" + (command === "safe" ? "Display driver misplaced. Welcome to 320×240.\nType WIN to return to civilization." : "800×600 restored. Civilization is a strong word.")).slice(-6000);
+      output.textContent = (output.textContent + "\n\nC:\\> " + raw + "\n" + (command === "safe" ? "Display driver misplaced. Welcome to 320×240.\nType WIN to return to civilization." : "1024×768 restored. Civilization is a strong word.")).slice(-6000);
       return;
     }
     if (command === "clear" || command === "cls") { output.textContent = "C:\\> A clean slate. Suspicious."; return; }

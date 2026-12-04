@@ -775,7 +775,7 @@ body { background-image: url("/static/stars.svg"), radial-gradient(ellipse at to
 .nav { font-size: 16px; border-color: #b295d2; padding: 8px 6px; line-height: 2.2; background: url("/static/tile-grid.svg"),#111138; }
 .nav a { margin-inline: 3px; }
 .site-disclaimer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font: 11px var(--mono); color: #bda6d9; border-bottom: 1px dashed #715589; padding: 2px 0 12px; }
-.cols { grid-template-columns: 185px minmax(0,1fr) 195px; gap: 0 16px; }
+.cols { grid-template-columns: clamp(170px, 19vw, 230px) minmax(0,1fr) clamp(180px, 20vw, 240px); gap: 0 16px; }
 .cols > *, .basement-grid > * { min-width: 0; }
 .box { border-width: 3px; box-shadow: 5px 5px #000; }
 .side .box { padding: 11px; }
@@ -854,7 +854,7 @@ details[open] > summary { color: var(--yellow); }
 body[data-theme="swamp"] { --bg: #071008; --cyan: #d5ff71; --magenta: #baff57; background-color: #081409; background-image: url("/static/stars.svg"),linear-gradient(#193520,#071008); }body[data-theme="swamp"] .banner,body[data-theme="swamp"] .welcome { background-color: #102c17; }body[data-theme="swamp"] .banner h1 { filter: hue-rotate(75deg); }
 body[data-theme="rose"] { --bg: #1b0713; --cyan: #ffaecd; --magenta: #ff5379; background-color: #24091d; background-image: url("/static/stars.svg"),linear-gradient(#471330,#16051a); }body[data-theme="rose"] .banner,body[data-theme="rose"] .welcome { background-color: #34122c; }
 body.ghost-mode .banner h1 { color: #cbffcb; background: none; text-shadow: 0 0 18px #7eff8e; }body.ghost-mode .box { border-color: #86d995; }body.ghost-mode .crt-green { color: #fff; }
-@media (max-width: 960px) { .cols { grid-template-columns: 155px minmax(0,1fr) 165px; gap: 0 12px; }.wrap { width: calc(100% - 24px); }.welcome { padding: 16px; }.side .box { padding: 8px; }.crt-screen { font-size: 11px; padding-inline: 8px; }.desktop-scene { margin-inline: 0; }.desk-note { font-size: 11px; padding: 5px; }.computer-chin { font-size: 11px; } }
+@media (max-width: 960px) { .cols { gap: 0 12px; }.wrap { width: calc(100% - 24px); }.welcome { padding: 16px; }.side .box { padding: 8px; }.crt-screen { font-size: 11px; padding-inline: 8px; }.desktop-scene { margin-inline: 0; }.desk-note { font-size: 11px; padding: 5px; }.computer-chin { font-size: 11px; } }
 @media (max-width: 760px) { .wrap { width: calc(100% - 16px); margin-top: 8px; }.cols { display: flex; flex-direction: column; }.cols > * { width: 100%; }.cols > main { order: -1; }.side { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 14px; }.cols .side .box { margin: 0; }.banner { padding-inline: 8px; }.banner::before { font-size: 11px; letter-spacing: 0; }.banner-row { gap: 0; }.nav { font-size: 15px; }.nav a { margin-inline: 2px; }.site-disclaimer { justify-content: center; }.site-disclaimer span:last-child { display: none; }.desktop-scene { max-width: 420px; margin-inline: auto; }.crt-screen { font-size: 12px; }.computer-chin { font-size: 11px; }.desk-note { font-size: 12px; }.basement { padding: 18px 10px 4px; }.basement-grid { grid-template-columns: 1fr; }.page-window { padding: 18px; }.page-window::before { margin: -18px -18px 18px; }.welcome-links { font-size: 12px; }.basement-sign { font-size: 11px; } }
 @media (max-width: 380px) { .side { grid-template-columns: 1fr; }.crt-screen { font-size: 11px; }.desk-note { font-size: 11px; }.computer-chin { font-size: 11px; }.banner h1 { font-size: 30px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; }.fish-tank span,.crt-cursor { animation: none; }.fish-tank span { left: 12%; }.fish-tank span:nth-child(2) { left: 38%; }.fish-tank span:nth-child(3) { left: 64%; }.fish-tank span:nth-child(4) { left: 82%; } }
@@ -874,9 +874,9 @@ body.ghost-mode .banner h1 { color: #cbffcb; background: none; text-shadow: 0 0 
 .page-window pre { overflow-wrap: anywhere; }
 
 /* VT323 by Peter Hull, SIL OFL 1.1; license: /static/vt323-OFL.txt.
-   An 800-pixel desktop, rather than a screenshot: forms remain real HTML. */
+   A 1024-pixel desktop, rather than a screenshot: forms remain real HTML. */
 @font-face { font-family: "Relay Bitmap"; src: url("/static/vt323.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
-.display-rescue { width: min(800px, calc(100% - 16px)); margin: 10px auto; padding: 6px 0; color: var(--dim); font: 16px/1.2 "Relay Bitmap", monospace; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; }
+.display-rescue { width: min(1024px, calc(100% - 16px)); margin: 10px auto; padding: 6px 0; color: var(--dim); font: 16px/1.2 "Relay Bitmap", monospace; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; }
 .js .display-rescue { display: flex; }
 .js .display-settings { display: block; }
 .display-rescue button, .footer-reconnect { font: 16px "Relay Bitmap", monospace; min-height: 28px; padding: 3px 8px; border: 1px dashed var(--cyan); background: #000033; color: var(--cyan); box-shadow: none; }
@@ -887,9 +887,9 @@ body.ghost-mode .banner h1 { color: #cbffcb; background: none; text-shadow: 0 0 
 .footer .display-settings { max-width: 300px; margin: 12px auto; }
 html[data-display="native"] .display-rescue { width: min(1120px, calc(100% - 16px)); }
 html:not([data-display="native"]) { --mono: "Relay Bitmap", monospace; --ui: "Relay Bitmap", monospace; --comic: "Relay Bitmap", monospace; --cyan: #66ffff; --magenta: #ff66cc; --yellow: #ffff66; --ink: #ffffff; font-family: "Relay Bitmap", monospace; font-size: 20px; }
-html:not([data-display="native"]) .wrap { width: min(800px, calc(100% - 16px)); margin-top: 12px; }
+html:not([data-display="native"]) .wrap { width: min(1024px, calc(100% - 16px)); margin-top: 12px; }
 html:not([data-display="native"]) body { background-image: url("/static/stars.svg"); }
-html:not([data-display="native"]) .cols { grid-template-columns: 140px minmax(0, 1fr) 150px; gap: 0 12px; }
+html:not([data-display="native"]) .cols { grid-template-columns: clamp(150px, 21vw, 220px) minmax(0, 1fr) clamp(160px, 22vw, 230px); gap: 0 12px; }
 html:not([data-display="native"]) .page-window::before { background: #000099; }
 html:not([data-display="native"]) .banner { background-color: #000033; }
 html:not([data-display="native"]) .banner h1 { font-size: 48px; background: none; color: #ffff66; text-shadow: 3px 3px #ff00cc; }

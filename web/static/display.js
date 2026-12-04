@@ -3,7 +3,7 @@
   "use strict";
   const root = document.documentElement;
   const key = "deadweb-display-v1";
-  const modes = { retro: "800×600 / 256 COLORS", native: "FULL RESOLUTION / TOO MANY COLORS", safe: "SAFE MODE: 320×240 / DRIVER NOT FOUND" };
+  const modes = { retro: "1024×768 / 256 COLORS", native: "FULL RESOLUTION / TOO MANY COLORS", safe: "SAFE MODE: 320×240 / DRIVER NOT FOUND" };
   let mode = "retro";
   try {
     const saved = JSON.parse(localStorage.getItem(key));
@@ -13,7 +13,7 @@
     root.dataset.display = mode;
     document.querySelectorAll("button[data-display]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.display === mode)));
     document.querySelectorAll("[data-display-toggle]").forEach(button => {
-      button.textContent = mode === "native" ? "switch to 800×600" : "restore full resolution";
+      button.textContent = mode === "native" ? "switch to 1024×768" : "restore full resolution";
     });
     document.querySelectorAll("[data-display-status]").forEach(label => { label.textContent = modes[mode]; });
     document.querySelectorAll("img[data-coarse-src]").forEach(img => {
