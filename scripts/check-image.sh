@@ -15,6 +15,10 @@ for _attempt in {1..20}; do
   sleep 0.2
 done
 test "$(docker exec "$fixture" id -u)" = 1000
-docker exec "$fixture" wget -q -T 2 -O - http://127.0.0.1:8080/healthz | /usr/bin/grep -q '^ok$'
-docker exec "$fixture" wget -q -T 2 -O - http://127.0.0.1:8080/ | /usr/bin/grep -q 'a SUBCULT project'
+# Capture responses before matching: grep -q exits on the first match, and
+# under pipefail the SIGPIPE it sends wget fails the check on large pages.
+health=$(docker exec "$fixture" wget -q -T 2 -O - http://127.0.0.1:8080/healthz)
+/usr/bin/grep -q '^ok$' <<<"$health"
+home=$(docker exec "$fixture" wget -q -T 2 -O - http://127.0.0.1:8080/)
+/usr/bin/grep -q 'a SUBCULT project' <<<"$home"
 docker exec "$fixture" wget -q -T 2 -O /dev/null http://127.0.0.1:8080/static/brand/deadweb-relay/og.png
