@@ -630,10 +630,13 @@ input[type="submit"]:active {
   color: var(--yellow);
   text-align: center;
 }
-.fortune::before {
+.fortune-text {
+  margin: 0 0 6px;
+}
+.fortune-text::before {
   content: "\201C ";
 }
-.fortune::after {
+.fortune-text::after {
   content: " \201D";
 }
 .award {

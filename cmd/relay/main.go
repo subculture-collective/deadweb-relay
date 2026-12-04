@@ -64,6 +64,7 @@ type baseData struct {
 	Recent       []recentItem
 	Wall         []store.WallEntry
 	Fortune      string
+	FortuneNext  int
 	Uptime       string
 	BaseURL      string
 	Refresh      int
@@ -424,7 +425,13 @@ func (a *app) home(w http.ResponseWriter, r *http.Request) {
 	for i := len(wall) - 1; i >= 0 && len(d.Wall) < 3; i-- {
 		d.Wall = append(d.Wall, wall[i])
 	}
-	d.Fortune = fortunes[int(time.Now().Unix()/3600)%len(fortunes)]
+	// The quote changes hourly; ?fortune=N shows a given one, so "another" has a stable URL.
+	n := int(time.Now().Unix()/3600) % len(fortunes)
+	if v, err := strconv.Atoi(r.URL.Query().Get("fortune")); err == nil && v >= 0 && v < len(fortunes) {
+		n = v
+	}
+	d.Fortune = fortunes[n]
+	d.FortuneNext = (n + 1) % len(fortunes)
 	d.Uptime = time.Since(processStart).Truncate(time.Minute).String()
 	a.render(w, r, a.tHome, d)
 }

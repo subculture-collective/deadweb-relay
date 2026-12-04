@@ -1,9 +1,11 @@
 package main
 
 import (
+	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -339,5 +341,23 @@ func TestWritesByLinkAreStoredOnceAndLogged(t *testing.T) {
 	}
 	if getWrites != 4 {
 		t.Fatalf("logged GET writes = %d, want 4", getWrites)
+	}
+}
+
+func TestHomeFortuneAnotherStaysOnHomePage(t *testing.T) {
+	a := testAppWithTemplates(t)
+	body := get(t, a, "/?fortune=0", nil).Body.String()
+	if !strings.Contains(body, `<p class="fortune-text">`+template.HTMLEscapeString(fortunes[0])+`</p>`) {
+		t.Error("?fortune=0 must show the first quote inside the quote marks")
+	}
+	if !strings.Contains(body, `href="/?fortune=1#fortune">another</a>`) {
+		t.Error(`"another" must link to the next quote on the home page`)
+	}
+	last := strconv.Itoa(len(fortunes) - 1)
+	if !strings.Contains(get(t, a, "/?fortune="+last, nil).Body.String(), `href="/?fortune=0#fortune"`) {
+		t.Error(`"another" must wrap around after the last quote`)
+	}
+	if !strings.Contains(get(t, a, "/?fortune=junk", nil).Body.String(), `class="fortune-text"`) {
+		t.Error("a bad ?fortune value must fall back to the hourly quote")
 	}
 }

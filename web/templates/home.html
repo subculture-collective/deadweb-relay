@@ -90,9 +90,9 @@
     <p class="small"><a href="/wall/">write on it</a> · <a href="/chat/">or chat</a></p>
   </div>
 
-  <div class="box fortune tile-lava">
-    {{.Fortune}}
-    <div class="tiny"><a href="/cgi-bin/fortune.cgi">another</a></div>
+  <div class="box fortune tile-lava" id="fortune">
+    <p class="fortune-text">{{.Fortune}}</p>
+    <div class="tiny"><a href="/?fortune={{.FortuneNext}}#fortune">another</a></div>
   </div>
 
   <div class="box postcard">
