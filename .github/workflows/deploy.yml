@@ -21,6 +21,9 @@ concurrency:
 
 env:
   TARGET: onnwee@100.122.18.109
+  # Dozor kept its SSH host key when it rejoined the tailnet on 2026-11-23,
+  # but HOMELAB_KNOWN_HOSTS still lists that key under the old address.
+  HOST_KEY_ALIAS: 100.97.213.1
   DEPLOY_REVISION: ${{ github.sha }}
 
 jobs:
@@ -62,7 +65,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$DEPLOY_REVISION"
           d="$RUNNER_TEMP/deploy"
           ssh_args=(-F /dev/null -i "$d/key" -o ControlPath=none -o ControlMaster=no -o BatchMode=yes -o IdentitiesOnly=yes
-            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o ConnectTimeout=15 "$TARGET")
+            -o StrictHostKeyChecking=yes -o HostKeyAlias="$HOST_KEY_ALIAS" -o UserKnownHostsFile="$d/known_hosts" -o ConnectTimeout=15 "$TARGET")
           # The receiver deploys only Gitea's current main. Kvant copies GitHub
           # to Gitea every minute, so wait while the revision has not arrived.
           for attempt in $(seq 1 20); do
@@ -101,7 +104,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$DEPLOY_REVISION"
           d="$RUNNER_TEMP/deploy"
           ssh_args=(-F /dev/null -i "$d/key" -o ControlPath=none -o ControlMaster=no -o BatchMode=yes -o IdentitiesOnly=yes
-            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o ConnectTimeout=15 "$TARGET")
+            -o StrictHostKeyChecking=yes -o HostKeyAlias="$HOST_KEY_ALIAS" -o UserKnownHostsFile="$d/known_hosts" -o ConnectTimeout=15 "$TARGET")
           ssh "${ssh_args[@]}" status
           image="fleet-deploy/deadweb-relay/relay:$DEPLOY_REVISION"
           if [[ "$REUSE_ARTIFACT" != true ]]; then
