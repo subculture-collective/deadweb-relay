@@ -251,6 +251,11 @@ func TestChatRoomShowsWallWithMetaRefresh(t *testing.T) {
 	if !strings.Contains(page, `<meta http-equiv="refresh" content="45">`) || !strings.Contains(page, "hello room") {
 		t.Fatalf("chat page missing refresh or message")
 	}
+	for _, want := range []string{`<noscript><meta http-equiv="refresh"`, `src="/static/refresh.js" data-seconds="45"`, `class="chat-lines"`, `aria-label="Message"`} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("chat page missing %q", want)
+		}
+	}
 	if home := get(t, a, "/", nil).Body.String(); strings.Contains(home, "http-equiv=\"refresh\"") {
 		t.Fatal("refresh must only appear on the chat page")
 	}

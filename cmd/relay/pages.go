@@ -415,7 +415,7 @@ func (a *app) cgi(w http.ResponseWriter, r *http.Request) {
 			if name == "wc.cgi" {
 				label = "count"
 			}
-			a.simplePage(w, r, name, "/cgi-bin/"+name, fmt.Sprintf(`<form method="post" action="/cgi-bin/%s"><p><textarea name="q" placeholder="paste text"></textarea></p><input type="submit" value="%s"></form><p class="small">Or: <code>curl -d 'text' %s/cgi-bin/%s</code>. Nothing you paste here is stored.</p>`, name, strings.ToUpper(label), a.baseURL, name))
+			a.simplePage(w, r, name, "/cgi-bin/"+name, fmt.Sprintf(`<form method="post" action="/cgi-bin/%s"><p><textarea name="q" placeholder="paste text" aria-label="Text to process"></textarea></p><input type="submit" value="%s"></form><p class="small">Or: <code>curl -d 'text' %s/cgi-bin/%s</code>. Nothing you paste here is stored.</p>`, name, strings.ToUpper(label), a.baseURL, name))
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -525,7 +525,7 @@ func validMood(m string) bool {
 
 func moodOptions() string {
 	var b strings.Builder
-	b.WriteString(`<select name="mood"><option value="">mood</option>`)
+	b.WriteString(`<select name="mood" aria-label="Mood (optional)"><option value="">mood</option>`)
 	for _, m := range moods {
 		fmt.Fprintf(&b, `<option value="%s">%s</option>`, template.HTMLEscapeString(m), template.HTMLEscapeString(m))
 	}
@@ -550,14 +550,14 @@ func (a *app) chatPage(w http.ResponseWriter, r *http.Request) {
 		items = items[len(items)-40:]
 	}
 	var b strings.Builder
-	b.WriteString(`<p class="small">A slow chat room. It is the <a href="/wall/">wall</a>, shown newest-last, and the page reloads itself every 45 seconds. No accounts. Say hi, or leave a note for whoever wanders in next.</p><div class="chat">`)
+	b.WriteString(`<p class="small">A slow chat room. It is the <a href="/wall/">wall</a>, shown newest-last, and the page reloads itself every 45 seconds, unless you are typing. No accounts. Say hi, or leave a note for whoever wanders in next.</p><div class="chat"><div class="chat-lines">`)
 	for _, v := range items {
-		fmt.Fprintf(&b, `<div class="line"><span class="small">%s</span> <b>%s</b>: %s</div>`, v.Time.Format("01/02 15:04"), template.HTMLEscapeString(v.Name), template.HTMLEscapeString(clip(oneLine(v.Body), 500)))
+		fmt.Fprintf(&b, `<div class="line"><span class="small">%s</span> <b>%s</b>: %s</div>`, v.Time.Format("2006-01-02 15:04"), template.HTMLEscapeString(v.Name), template.HTMLEscapeString(clip(oneLine(v.Body), 500)))
 	}
 	if len(items) == 0 {
 		b.WriteString(`<div class="line small">*** nobody here yet ***</div>`)
 	}
-	b.WriteString(`<div class="line small">*** you are here ***</div></div><form method="post" action="/chat/" class="chat-form"><input name="name" type="text" maxlength="80" placeholder="name"> <input name="body" type="text" maxlength="500" placeholder="say something" required> <input type="submit" value="SEND"></form><p class="tiny">&lt;meta refresh&gt; does the reloading. lynx users: press ctrl+r.</p>` + fmt.Sprintf(byLinkHint, "/wall/?name=you&amp;post=hello"))
+	b.WriteString(`<div class="line small">*** you are here ***</div></div></div><form method="post" action="/chat/" class="chat-form"><input name="name" type="text" maxlength="80" placeholder="name" aria-label="Your name (optional)"> <input name="body" type="text" maxlength="500" placeholder="say something" aria-label="Message" required> <input type="submit" value="SEND"></form><p class="tiny">Without JavaScript, &lt;meta refresh&gt; does the reloading. lynx users: press ctrl+r.</p>` + fmt.Sprintf(byLinkHint, "/wall/?name=you&amp;post=hello"))
 	d := a.base("chat")
 	d.Heading = "chat room"
 	d.Refresh = 45

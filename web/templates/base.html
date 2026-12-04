@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{{.BaseURL}}/static/brand/deadweb-relay/og.png">
 <meta name="generator" content="HomeSite-ish 4.5">
-{{if .Refresh}}<meta http-equiv="refresh" content="{{.Refresh}}">{{end}}
+{{if .Refresh}}<noscript><meta http-equiv="refresh" content="{{.Refresh}}"></noscript><script src="/static/refresh.js" data-seconds="{{.Refresh}}" defer></script>{{end}}
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/display.js"></script>
 <script src="/static/haunt.js" defer></script>
@@ -54,7 +54,7 @@
     <div class="marquee marquee-back small"><span>~*~ hand-coded in notepad ~*~ bookmark this page!! (ctrl+d) ~*~ nobody is paying for this ~*~ works in lynx ~*~ sign the guestbook ~*~ get a button ~*~ &nbsp; ~*~ hand-coded in notepad ~*~ bookmark this page!! (ctrl+d) ~*~ nobody is paying for this ~*~ works in lynx ~*~ sign the guestbook ~*~ get a button ~*~</span></div>
   </div>
   <div class="flames" aria-hidden="true"></div>
-  <div class="nav box">
+  <nav class="nav box" aria-label="Site">
     <span class="nav-item">[ <a href="/">home</a> ]</span>
     <span class="nav-item">[ <a href="/guestbook/">guestbook</a> ]</span>
     <span class="nav-item">[ <a href="/wall/">wall</a> ]</span>
@@ -65,7 +65,7 @@
     <span class="nav-item">[ <a href="/links.html">links</a> ]</span>
     <span class="nav-item">[ <a href="/cgi-bin/">cgi-bin</a> ]</span>
     <span class="nav-item">[ <a href="/search">search</a> ]</span>
-  </div>
+  </nav>
   <div class="site-disclaimer"><span>EST. BEFORE THE ALGORITHM</span><span>optimized for absolutely nothing</span><span>100% webmaster operated</span></div>
   <div id="page-content" tabindex="-1">{{template "content" .}}</div>
   <section class="box lost-found" aria-label="Lost and found">
@@ -106,7 +106,6 @@
     </div>
     <a href="/guestbook/">sign</a> / <a href="/guestbook/">view</a> guestbook &nbsp;·&nbsp; <a href="/sitemap.html">site map</a> &nbsp;·&nbsp; <a href="/now.html">now</a> &nbsp;·&nbsp; <a href="/about.html">about</a> &nbsp;·&nbsp; <a href="/index.txt">text version</a> &nbsp;·&nbsp; <a href="/write-by-get.html">write with a GET request</a> &nbsp;·&nbsp; <a href="/llms.txt">llms.txt</a><br>
     best viewed at whatever resolution your computer has<br>
-    <details class="display-settings enhanced-only"><summary>▣ Display properties</summary><button type="button" data-display="retro">800×600 / 256 COLORS</button> <button type="button" data-display="native">full resolution</button></details>
     <button class="enhanced-only footer-reconnect" type="button" data-egg="modem">☎ reconnect</button><br>
     <span class="badge">HTML 3.2-ish</span><span class="badge">JS OPTIONAL</span><span class="badge">NO COOKIES</span><span class="badge">TEXT MODE OK</span><br>
     <span class="tiny">this page was made on a computer against its better judgment.</span>

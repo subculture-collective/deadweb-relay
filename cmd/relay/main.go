@@ -605,7 +605,7 @@ func (a *app) guestbook(w http.ResponseWriter, r *http.Request) {
 			replyField = fmt.Sprintf(`<input type="hidden" name="reply_to" value="%d"><span class="small">replying to <a href="/guestbook/%d">#%d</a></span> `, rt, rt, rt)
 		}
 	}
-	d.FormHTML = template.HTML(`<form method="post" action="/guestbook/" class="gb-form" id="sign"><p>` + replyField + `<label>name <input name="name" type="text" maxlength="80"></label> <label>homepage <input name="website" type="url" maxlength="200" placeholder="https://"></label> ` + moodOptions() + `</p><p><textarea name="body" maxlength="65536" placeholder="say something"></textarea></p><p><input type="submit" value="SIGN GUESTBOOK"></p></form>` + fmt.Sprintf(byLinkHint, "/guestbook/?name=you&amp;body=hello"))
+	d.FormHTML = template.HTML(`<form method="post" action="/guestbook/" class="gb-form" id="sign"><p>` + replyField + `<label>name <input name="name" type="text" maxlength="80"></label> <label>homepage <input name="website" type="url" maxlength="200" placeholder="https://"></label> ` + moodOptions() + `</p><p><textarea name="body" maxlength="65536" placeholder="say something" aria-label="Message"></textarea></p><p><input type="submit" value="SIGN GUESTBOOK"></p></form>` + fmt.Sprintf(byLinkHint, "/guestbook/?name=you&amp;body=hello"))
 	for _, v := range items {
 		d.Items = append(d.Items, guestbookEntryHTML(v))
 	}
@@ -961,7 +961,7 @@ func (a *app) wall(w http.ResponseWriter, r *http.Request) {
 	if n := writeNote(w); n != "" {
 		d.Intro = "*** " + n + " *** " + d.Intro
 	}
-	d.FormHTML = template.HTML(`<form method="post" action="/wall/"><p><input name="name" type="text" maxlength="80" placeholder="name (optional)"></p><p><textarea name="body" maxlength="65536"></textarea></p><input type="submit" value="WRITE ON WALL"></form>` + fmt.Sprintf(byLinkHint, "/wall/?name=you&amp;post=hello"))
+	d.FormHTML = template.HTML(`<form method="post" action="/wall/"><p><input name="name" type="text" maxlength="80" placeholder="name (optional)" aria-label="Your name (optional)"></p><p><textarea name="body" maxlength="65536" aria-label="Message"></textarea></p><input type="submit" value="WRITE ON WALL"></form>` + fmt.Sprintf(byLinkHint, "/wall/?name=you&amp;post=hello"))
 	for _, v := range items {
 		d.Items = append(d.Items, template.HTML(fmt.Sprintf(`<span class="small">#%d %s</span> <b>%s</b><pre>%s</pre>`, v.ID, v.Time.Format("2006-01-02 15:04:05"), template.HTMLEscapeString(v.Name), template.HTMLEscapeString(v.Body))))
 	}
@@ -1012,7 +1012,7 @@ func (a *app) notesIndex(w http.ResponseWriter, r *http.Request) {
 	d := a.base("notes")
 	d.Heading = "public notes"
 	d.Intro = "A public hierarchical scratch namespace. Paths use letters, digits, '.', '-', '_', '~', '@', and '+'."
-	d.FormHTML = template.HTML(`<form method="post" action="/notes/"><p><label>path /notes/<input name="path" type="text" placeholder="project/scratch"></label></p><p><textarea name="body"></textarea></p><input type="submit" value="SAVE NOTE"></form>` + fmt.Sprintf(byLinkHint, "/notes/your-folder/your-note?set=hello") + `<p class="small">Folders list themselves: <code>/notes/your-folder/</code>. <code>?append=line</code> adds to a note instead of replacing it.</p>`)
+	d.FormHTML = template.HTML(`<form method="post" action="/notes/"><p><label>path /notes/<input name="path" type="text" placeholder="project/scratch"></label></p><p><textarea name="body" aria-label="Note text"></textarea></p><input type="submit" value="SAVE NOTE"></form>` + fmt.Sprintf(byLinkHint, "/notes/your-folder/your-note?set=hello") + `<p class="small">Folders list themselves: <code>/notes/your-folder/</code>. <code>?append=line</code> adds to a note instead of replacing it.</p>`)
 	for _, v := range notes {
 		d.Items = append(d.Items, template.HTML(fmt.Sprintf(`<a class="path" href="/notes/%s">/notes/%s</a> <span class="small">v%d %s</span><pre>%s</pre>`, v.Path, template.HTMLEscapeString(v.Path), v.Version, v.Time.Format("2006-01-02 15:04"), template.HTMLEscapeString(clip(v.Body, 300)))))
 	}
@@ -1203,7 +1203,7 @@ func (a *app) files(w http.ResponseWriter, r *http.Request) {
 	d := a.base("files")
 	d.Heading = "file cabinet"
 	d.Intro = "Small public text-ish files only (64 KiB by default)."
-	d.FormHTML = template.HTML(`<form method="post" action="/files/" enctype="multipart/form-data"><input type="file" name="file" accept=".txt,.md,.json,.csv,.xml,.svg,text/plain,text/markdown,application/json"><input type="submit" value="UPLOAD"></form>`)
+	d.FormHTML = template.HTML(`<form method="post" action="/files/" enctype="multipart/form-data"><input type="file" name="file" aria-label="File to upload" accept=".txt,.md,.json,.csv,.xml,.svg,text/plain,text/markdown,application/json"><input type="submit" value="UPLOAD"></form>`)
 	for _, v := range items {
 		d.Items = append(d.Items, template.HTML(fmt.Sprintf(`<a href="/files/%d/%s">%s</a> <span class="small">%d bytes · %s · sha256:%s</span>`, v.ID, url.PathEscape(v.Name), template.HTMLEscapeString(v.Name), v.Size, v.Time.Format("2006-01-02"), v.SHA256[:12])))
 	}
@@ -1248,7 +1248,7 @@ func (a *app) search(w http.ResponseWriter, r *http.Request) {
 	}
 	d := a.base("search")
 	d.Heading = "search"
-	d.FormHTML = template.HTML(`<form method="get" action="/search"><input type="search" name="q" value="` + template.HTMLEscapeString(q) + `"><input type="submit" value="SEARCH"></form>`)
+	d.FormHTML = template.HTML(`<form method="get" action="/search"><input type="search" name="q" aria-label="Search the site" value="` + template.HTMLEscapeString(q) + `"><input type="submit" value="SEARCH"></form>`)
 	for _, v := range results {
 		d.Items = append(d.Items, template.HTML(fmt.Sprintf(`<b>%s</b> <a href="%s">%s</a><br><span class="small">%s</span><pre>%s</pre>`, template.HTMLEscapeString(v.Kind), template.HTMLEscapeString(v.URL), template.HTMLEscapeString(v.Title), v.Time.Format(time.RFC3339), template.HTMLEscapeString(v.Snippet))))
 	}
