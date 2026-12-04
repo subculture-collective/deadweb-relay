@@ -19,10 +19,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{{.BaseURL}}/static/brand/deadweb-relay/og.png">
 <meta name="generator" content="HomeSite-ish 4.5">
-{{if .Refresh}}<noscript><meta http-equiv="refresh" content="{{.Refresh}}"></noscript><script src="/static/refresh.js" data-seconds="{{.Refresh}}" defer></script>{{end}}
-<link rel="stylesheet" href="/static/style.css">
-<script src="/static/display.js"></script>
-<script src="/static/haunt.js" defer></script>
+{{if .Refresh}}<noscript><meta http-equiv="refresh" content="{{.Refresh}}"></noscript><script src="{{asset "refresh.js"}}" data-seconds="{{.Refresh}}" defer></script>{{end}}
+<link rel="stylesheet" href="{{asset "style.css"}}">
+<script src="{{asset "display.js"}}"></script>
+<script src="{{asset "haunt.js"}}" defer></script>
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/svg+xml" href="/static/brand/deadweb-relay/favicon.svg">
 <link rel="apple-touch-icon" href="/static/brand/deadweb-relay/apple-touch-icon.png">

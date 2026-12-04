@@ -142,12 +142,24 @@ func main() {
 	}
 }
 
+// assetURL returns /static/name with a short hash of the file's contents, so a
+// deploy that changes the file also changes its URL and no cache serves the old copy.
+func assetURL(name string) (string, error) {
+	b, err := fs.ReadFile(webassets.FS, "static/"+name)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(b)
+	return "/static/" + name + "?v=" + hex.EncodeToString(sum[:4]), nil
+}
+
 // parseTemplate loads base.html plus one page template from the embedded FS.
 func parseTemplate(page string) (*template.Template, error) {
 	t := template.New("base").Funcs(template.FuncMap{
 		"safe":    func(s string) template.HTML { return template.HTML(s) },
 		"clip":    func(s string, n int) string { return clip(oneLine(s), n) },
 		"escpath": func(s string) string { return url.PathEscape(s) },
+		"asset":   assetURL,
 	})
 	b, err := fs.ReadFile(webassets.FS, "templates/base.html")
 	if err != nil {

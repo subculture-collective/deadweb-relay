@@ -53,8 +53,13 @@ func TestHomeRendersCollageWithRecentActivity(t *testing.T) {
 	// Decoration is optional; the page and its native secrets are rendered by
 	// the server. The local display driver restores settings before paint;
 	// the remaining optional enhancements are deferred.
-	if strings.Count(strings.ToLower(body), "<script") != 2 || !strings.Contains(body, `<script src="/static/haunt.js" defer></script>`) || !strings.Contains(body, `<script src="/static/display.js"></script>`) {
+	haunt, _ := assetURL("haunt.js")
+	display, _ := assetURL("display.js")
+	if strings.Count(strings.ToLower(body), "<script") != 2 || !strings.Contains(body, `<script src="`+haunt+`" defer></script>`) || !strings.Contains(body, `<script src="`+display+`"></script>`) {
 		t.Fatal("home must use only the two optional local enhancement scripts")
+	}
+	if !strings.Contains(body, `<link rel="stylesheet" href="/static/style.css?v=`) {
+		t.Error("home stylesheet URL must carry a content version")
 	}
 	for _, want := range []string{`id="basement"`, `class="secret-files"`, `<details`, `href="/guestbook/"`} {
 		if !strings.Contains(body, want) {
@@ -251,7 +256,8 @@ func TestChatRoomShowsWallWithMetaRefresh(t *testing.T) {
 	if !strings.Contains(page, `<meta http-equiv="refresh" content="45">`) || !strings.Contains(page, "hello room") {
 		t.Fatalf("chat page missing refresh or message")
 	}
-	for _, want := range []string{`<noscript><meta http-equiv="refresh"`, `src="/static/refresh.js" data-seconds="45"`, `class="chat-lines"`, `aria-label="Message"`} {
+	refresh, _ := assetURL("refresh.js")
+	for _, want := range []string{`<noscript><meta http-equiv="refresh"`, `src="` + refresh + `" data-seconds="45"`, `class="chat-lines"`, `aria-label="Message"`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("chat page missing %q", want)
 		}
