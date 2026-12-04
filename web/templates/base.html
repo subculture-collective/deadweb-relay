@@ -1,49 +1,116 @@
 {{define "base"}}<!doctype html>
-<html lang="en">
+<html lang="en" data-display="retro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{if .Title}}{{.Title}} :: {{end}}{{.SiteName}}</title>
-<meta name="generator" content="HomeSite-ish 4.5">
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
-<link rel="icon" type="image/svg+xml" href="/static/brand/deadweb-relay/favicon.svg">
-<link rel="apple-touch-icon" href="/static/brand/deadweb-relay/apple-touch-icon.png">
-<meta property="og:site_name" content="{{.SiteName}}">
+<title>{{.MetaTitle}}</title>
+<meta name="description" content="{{.Description}}">
+<link rel="canonical" href="{{.CanonicalURL}}">
+{{if .NoIndex}}<meta name="robots" content="noindex, follow">{{end}}
 <meta property="og:type" content="website">
-<meta property="og:image" content="{{.BaseURL}}static/brand/deadweb-relay/og.png">
+<meta property="og:site_name" content="{{.SiteName}}">
+<meta property="og:title" content="{{.MetaTitle}}">
+<meta property="og:description" content="{{.Description}}">
+<meta property="og:url" content="{{.CanonicalURL}}">
+<meta property="og:type" content="website">
+<meta property="og:image" content="{{.BaseURL}}/static/brand/deadweb-relay/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="{{.BaseURL}}static/brand/deadweb-relay/og.png">
-{{if eq .Title "home"}}<link rel="canonical" href="{{.BaseURL}}"><meta property="og:url" content="{{.BaseURL}}">{{end}}
+<meta name="twitter:image" content="{{.BaseURL}}/static/brand/deadweb-relay/og.png">
+<meta name="generator" content="HomeSite-ish 4.5">
+{{if .Refresh}}<meta http-equiv="refresh" content="{{.Refresh}}">{{end}}
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/display.js"></script>
+<script src="/static/haunt.js" defer></script>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="/static/brand/deadweb-relay/favicon.svg">
+<link rel="apple-touch-icon" href="/static/brand/deadweb-relay/apple-touch-icon.png">
 <link rel="alternate" type="application/atom+xml" href="/feed.atom" title="site feed">
 <link rel="alternate" type="application/json" href="/feed.json" title="site feed json">
 <link rel="search" type="application/opensearchdescription+xml" href="/opensearch.xml" title="site search">
+<link rel="blogroll" type="text/x-opml" href="/blogroll.opml" title="links">
+<link rel="help" href="/help.txt">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="A map for language models">
+<link rel="sitemap" href="/sitemap.xml">
 <!-- webmaster note: keep text mirrors working for lynx and old scripts. /help.txt has the boring details. -->
+<!-- best viewed at 800x600 with the lights off -->
 </head>
 <body>
+<a class="skip-link" href="#page-content">skip to the actual website</a>
+<div class="display-rescue enhanced-only"><span data-display-status>800×600 / 256 COLORS</span><button type="button" data-display-toggle>restore full resolution</button></div>
 <div class="wrap">
   <div class="banner">
-    <h1>~ {{.SiteName}} ~</h1>
-    <div>personal pages / scratch files / guestbook / miscellaneous internet junk</div>
-    <div class="marquee"><span>*** WELCOME TO THE WORLD WIDE WEB *** please sign the guestbook *** no frames required ***</span></div>
+    <div class="banner-row">
+      <img class="anim skull-trigger" src="/static/skull.svg" width="36" height="40" alt="">
+      <img class="anim" src="/static/sparkle.svg" width="24" height="24" alt="">
+      <h1>{{.SiteName}}</h1>
+      <img class="anim" src="/static/sparkle.svg" width="24" height="24" alt="">
+      <img class="anim" src="/static/skull.svg" width="36" height="40" alt="">
+    </div>
+    <div class="tagline">a wrong turn on the information superhighway</div>
+    <div class="address">neighborhood: SiliconValley/Pines/8080 &nbsp;|&nbsp; est. whenever &nbsp;|&nbsp; last rebuilt {{.Now.Format "2006-01-02"}}</div>
+    <div class="marquee"><img class="anim globe" src="/static/globe.svg" width="24" height="24" alt=""><span>*** WELCOME TO THE WORLD WIDE WEB *** please sign the guestbook *** no frames required *** now with cgi-bin *** the web is not dead, you are just not on it *** &nbsp; *** WELCOME TO THE WORLD WIDE WEB *** please sign the guestbook *** no frames required *** now with cgi-bin *** the web is not dead, you are just not on it ***</span></div>
+    <div class="marquee marquee-back small"><span>~*~ hand-coded in notepad ~*~ bookmark this page!! (ctrl+d) ~*~ nobody is paying for this ~*~ works in lynx ~*~ sign the guestbook ~*~ get a button ~*~ &nbsp; ~*~ hand-coded in notepad ~*~ bookmark this page!! (ctrl+d) ~*~ nobody is paying for this ~*~ works in lynx ~*~ sign the guestbook ~*~ get a button ~*~</span></div>
   </div>
+  <div class="flames" aria-hidden="true"></div>
   <div class="nav box">
-    [ <a href="/">home</a> ]
-    [ <a href="/guestbook/">guestbook</a> ]
-    [ <a href="/wall/">wall</a> ]
-    [ <a href="/notes/">notes</a> ]
-    [ <a href="/files/">files</a> ]
-    [ <a href="/links.html">links</a> ]
-    [ <a href="/search">search</a> ]
+    <span class="nav-item">[ <a href="/">home</a> ]</span>
+    <span class="nav-item">[ <a href="/guestbook/">guestbook</a> ]</span>
+    <span class="nav-item">[ <a href="/wall/">wall</a> ]</span>
+    <span class="nav-item">[ <a href="/chat/">chat</a> ]</span>
+    <span class="nav-item">[ <a href="/notes/">notes</a> ]</span>
+    <span class="nav-item">[ <a href="/files/">files</a> ]</span>
+    <span class="nav-item">[ <a href="/whatsnew.html">what's new</a> ]</span>
+    <span class="nav-item">[ <a href="/links.html">links</a> ]</span>
+    <span class="nav-item">[ <a href="/cgi-bin/">cgi-bin</a> ]</span>
+    <span class="nav-item">[ <a href="/search">search</a> ]</span>
   </div>
-  {{template "content" .}}
+  <div class="site-disclaimer"><span>EST. BEFORE THE ALGORITHM</span><span>optimized for absolutely nothing</span><span>100% webmaster operated</span></div>
+  <div id="page-content" tabindex="-1">{{template "content" .}}</div>
+  <section class="box lost-found" aria-label="Lost and found">
+    <details><summary>📁 C:\Internet\lost+found <span class="tiny">(probably nothing)</span></summary>
+      <div class="secret-files">
+        <details><summary>passwords.txt</summary><p>nice try. the password is friendship.<br>friendship authentication failed.</p></details>
+        <details><summary>DO_NOT_OPEN.txt</summary><p>You opened it. This will be reflected in your annual review.</p></details>
+        <details><summary>homework.zip</summary><p>Actual homework. 14 pages on the economic implications of a dancing hamster. Grade: C−.</p></details>
+        <details><summary>final_FINAL_v7_REAL.html</summary><p>This is the final version. Please disregard the eight newer final versions.</p></details>
+        <details><summary>readme.from.the.future</summary><p>It is 2049. Every website is an app. Every app is a subscription. This one still has a guestbook. Hold the line.</p></details>
+      </div>
+    </details>
+  </section>
+  <dialog id="haunt-dialog" class="haunt-dialog" aria-labelledby="haunt-title">
+    <div class="win-title"><span id="haunt-title">system message</span><button type="button" data-close aria-label="Close message">×</button></div>
+    <div class="win-body"><pre id="haunt-message"></pre><button type="button" data-close>OK, probably</button></div>
+  </dialog>
+  <div class="rainbow" aria-hidden="true"></div>
+  <div class="webring box">
+    <b>~*~ hotline webring ~*~</b><br>
+    &lt;&lt; <a href="https://hotlinewebring.club/subcult_tv-onnwee/previous" rel="noopener">prev</a> | <a href="/webring/">ring info</a> | <a href="https://hotlinewebring.club/subcult_tv-onnwee/next" rel="noopener">next</a> &gt;&gt;
+  </div>
   <div class="footer">
     <p><img src="/static/brand/deadweb-relay/mark.svg" width="32" height="32" alt=""> Built with Deadweb Relay, <a href="https://subcult.tv">a SUBCULT project</a>.</p>
+    <div class="buttons">
+      <a href="/buttons.html"><img src="/static/btn-site.svg" width="88" height="31" alt="{{.SiteName}} button"></a>
+      <img src="/static/btn-lynx.svg" width="88" height="31" alt="best viewed with lynx">
+      <img src="/static/btn-notepad.svg" width="88" height="31" alt="made with notepad">
+      <img src="/static/btn-html.svg" width="88" height="31" alt="valid-ish HTML 3.2">
+      <img src="/static/btn-nojs.svg" width="88" height="31" alt="JavaScript optional">
+      <img src="/static/btn-y2k.svg" width="88" height="31" alt="Y2K OK">
+      <a href="/feed.atom"><img src="/static/btn-rss.svg" width="88" height="31" alt="atom feed"></a>
+      <img src="/static/btn-revival.svg" width="88" height="31" alt="web revival">
+      <img src="/static/btn-800.svg" width="88" height="31" alt="best viewed at 800x600">
+      <img src="/static/btn-cookies.svg" width="88" height="31" alt="no cookies">
+      <img src="/static/btn-text.svg" width="88" height="31" alt="text mode friendly">
+      <a href="/webring/"><img src="/static/btn-ring.svg" width="88" height="31" alt="member of the deadweb ring"></a>
+    </div>
+    <a href="/guestbook/">sign</a> / <a href="/guestbook/">view</a> guestbook &nbsp;·&nbsp; <a href="/sitemap.html">site map</a> &nbsp;·&nbsp; <a href="/now.html">now</a> &nbsp;·&nbsp; <a href="/about.html">about</a> &nbsp;·&nbsp; <a href="/index.txt">text version</a> &nbsp;·&nbsp; <a href="/write-by-get.html">write with a GET request</a> &nbsp;·&nbsp; <a href="/llms.txt">llms.txt</a><br>
     best viewed at whatever resolution your computer has<br>
-    <span class="badge">HTML 3.2-ish</span><span class="badge">NO JS</span><span class="badge">TEXT MODE OK</span><br>
-    last rebuilt: {{.Now.Format "2006-01-02"}}
+    <details class="display-settings enhanced-only"><summary>▣ Display properties</summary><button type="button" data-display="retro">800×600 / 256 COLORS</button> <button type="button" data-display="native">full resolution</button></details>
+    <button class="enhanced-only footer-reconnect" type="button" data-egg="modem">☎ reconnect</button><br>
+    <span class="badge">HTML 3.2-ish</span><span class="badge">JS OPTIONAL</span><span class="badge">NO COOKIES</span><span class="badge">TEXT MODE OK</span><br>
+    <span class="tiny">this page was made on a computer against its better judgment.</span>
+    <div class="footer-secrets"><details><summary>© 1997–∞ · all wrongs reserved</summary><p>Permission granted to view this website with your eyes. Other organs require written consent.</p></details><a class="secret-door" href="/#basement" aria-label="A tiny door">🚪</a></div>
   </div>
 </div>
 </body></html>{{end}}

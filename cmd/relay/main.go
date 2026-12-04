@@ -47,17 +47,26 @@ type app struct {
 }
 
 type baseData struct {
-	Title    string
-	SiteName string
-	BaseURL  string
-	Now      time.Time
-	Count    int64
-	Heading  string
-	Intro    string
-	FormHTML template.HTML
-	Items    []template.HTML
-	PageNav  template.HTML
-	BodyHTML template.HTML
+	Title        string
+	MetaTitle    string
+	Description  string
+	CanonicalURL string
+	NoIndex      bool
+	SiteName     string
+	Now          time.Time
+	Count        int64
+	Heading      string
+	Intro        string
+	FormHTML     template.HTML
+	Items        []template.HTML
+	PageNav      template.HTML
+	BodyHTML     template.HTML
+	Recent       []recentItem
+	Wall         []store.WallEntry
+	Fortune      string
+	Uptime       string
+	BaseURL      string
+	Refresh      int
 }
 
 type statusWriter struct {
@@ -85,19 +94,8 @@ func main() {
 	}
 
 	parse := func(page string) *template.Template {
-		t := template.New("base").Funcs(template.FuncMap{"safe": func(s string) template.HTML { return template.HTML(s) }})
-		b, err := fs.ReadFile(webassets.FS, "templates/base.html")
+		t, err := parseTemplate(page)
 		if err != nil {
-			log.Fatal(err)
-		}
-		p, err := fs.ReadFile(webassets.FS, "templates/"+page)
-		if err != nil {
-			log.Fatal(err)
-		}
-		if _, err := t.Parse(string(b)); err != nil {
-			log.Fatal(err)
-		}
-		if _, err := t.Parse(string(p)); err != nil {
 			log.Fatal(err)
 		}
 		return t
@@ -144,6 +142,30 @@ func main() {
 	}
 }
 
+// parseTemplate loads base.html plus one page template from the embedded FS.
+func parseTemplate(page string) (*template.Template, error) {
+	t := template.New("base").Funcs(template.FuncMap{
+		"safe":    func(s string) template.HTML { return template.HTML(s) },
+		"clip":    func(s string, n int) string { return clip(oneLine(s), n) },
+		"escpath": func(s string) string { return url.PathEscape(s) },
+	})
+	b, err := fs.ReadFile(webassets.FS, "templates/base.html")
+	if err != nil {
+		return nil, err
+	}
+	p, err := fs.ReadFile(webassets.FS, "templates/"+page)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := t.Parse(string(b)); err != nil {
+		return nil, err
+	}
+	if _, err := t.Parse(string(p)); err != nil {
+		return nil, err
+	}
+	return t, nil
+}
+
 func getenv(k, fallback string) string {
 	if v := strings.TrimSpace(os.Getenv(k)); v != "" {
 		return v
@@ -170,13 +192,33 @@ func (a *app) route(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/about.html":
 		a.simplePage(w, r, "about", "about this page", `<p>Personal homepage, scratchpad, guestbook, and file cabinet. Some of it is old and some of it only looks old.</p><p>Everything public here should be treated as public. Please do not leave passwords, private keys, access tokens, or personal information.</p>`)
 	case r.URL.Path == "/links.html":
-		a.simplePage(w, r, "links", "cool links", `<p>Things I still like about the web:</p><ul><li>pages that work in Lynx</li><li>personal homepages</li><li>weird little utilities</li><li>public FTP directories</li><li>RSS</li><li>view source</li><li>URLs that keep working</li><li>websites maintained by one person for an unreasonable number of years</li></ul><p>If you run a crawler please don't hammer the server.</p>`)
+		a.linksPage(w, r)
+	case r.URL.Path == "/links.txt":
+		a.linksText(w, r)
+	case r.URL.Path == "/blogroll.opml":
+		a.blogrollOPML(w, r)
+	case r.URL.Path == "/buttons.html":
+		a.buttonsPage(w, r)
+	case r.URL.Path == "/now.html" || r.URL.Path == "/now":
+		a.nowPage(w, r)
+	case r.URL.Path == "/sitemap.html":
+		a.sitemapPage(w, r)
+	case r.URL.Path == "/sitemap.txt":
+		a.sitemapText(w, r)
+	case r.URL.Path == "/whatsnew.html" || r.URL.Path == "/recent.txt":
+		a.whatsNew(w, r)
+	case r.URL.Path == "/uptime.txt":
+		a.uptime(w, r)
+	case r.URL.Path == "/cgi-bin/" || r.URL.Path == "/cgi-bin/index.html":
+		a.cgiIndex(w, r)
+	case strings.HasPrefix(r.URL.Path, "/cgi-bin/"):
+		a.cgi(w, r)
 	case r.URL.Path == "/music.html":
 		a.simplePage(w, r, "music", "music page", `<p>Under construction. MIDI file collection lost in a hard-drive incident.</p>`)
 	case r.URL.Path == "/my-computer.html":
 		a.simplePage(w, r, "my computer", "computer stuff", `<pre>CPU: fast enough\nRAM: some\nMODEM: sadly no longer makes the noise\nOS: unix-shaped</pre>`)
 	case r.URL.Path == "/webring/" || r.URL.Path == "/webring/index.html":
-		a.simplePage(w, r, "webring", "local webring", `<p>&lt;&lt; <a href="/links.html">previous</a> | <a href="/">random</a> | <a href="/archive/">next</a> &gt;&gt;</p><p class="small">If you run a tiny weird website, congratulations, you are now spiritually in the ring.</p>`)
+		a.webringPage(w, r)
 	case r.URL.Path == "/archive/":
 		a.simplePage(w, r, "archive", "archive", `<pre>2001/\n2004/\nold/\nREADME.TXT</pre><p><a href="/archive/README.TXT">README.TXT</a> · <a href="/archive/old-server-notes.txt">old server notes</a> · <a href="/archive/2004-ideas.txt">2004 ideas</a></p>`)
 	case r.URL.Path == "/archive/README.TXT":
@@ -184,7 +226,7 @@ func (a *app) route(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/archive/old-server-notes.txt":
 		a.text(w, "I used to think every website needed a database and a user system.\n\nNow I mostly want:\n\n1. somewhere to put text\n2. a permanent address for it\n3. a way for something else to retrieve it\n\neverything after that seems optional\n")
 	case r.URL.Path == "/archive/2004-ideas.txt":
-		a.text(w, "possible features:\n\n[ ] thumbnails\n[ ] hit counter graphs\n[ ] make logo smaller\n[ ] music page\n[ ] weather thing?\n[ ] guestbook smileys\n[ ] fix netscape css\n[x] raw text output\n[ ] signatures?\n[x] search\n[ ] upload pictures\n[ ] inbox?\n[ ] new background\n[ ] subscriptions?\n[ ] uptime page\n[x] permanent guestbook urls\n[x] json\n[ ] some way to ask what methods a page supports\n")
+		a.text(w, "possible features:\n\n[ ] thumbnails\n[ ] hit counter graphs\n[ ] make logo smaller\n[ ] music page\n[ ] weather thing?\n[x] guestbook smileys\n[ ] fix netscape css\n[x] raw text output\n[ ] signatures?\n[x] search\n[ ] upload pictures\n[ ] inbox?\n[ ] new background\n[ ] subscriptions?\n[x] uptime page\n[x] permanent guestbook urls\n[x] json\n[x] some way to ask what methods a page supports\n[x] what's new page\n[ ] webcam\n")
 	case r.URL.Path == "/tmp/":
 		a.simplePage(w, r, "tmp", "/tmp", `<p>Public scratch area. Things here may be overwritten.</p><p><a href="/tmp/test.txt">test.txt</a> · <a href="/tmp/hello.txt">hello.txt</a></p><p>The maintained writable namespace is <a href="/notes/">/notes/</a>.</p>`)
 	case r.URL.Path == "/tmp/test.txt":
@@ -193,6 +235,12 @@ func (a *app) route(w http.ResponseWriter, r *http.Request) {
 		a.text(w, "hello whoever finds this\n\nnothing interesting here\n")
 	case r.URL.Path == "/README.TXT":
 		a.text(w, a.readmeText())
+	case r.URL.Path == "/llms.txt":
+		a.discoveryText(w, r, a.llmsText())
+	case r.URL.Path == "/write-by-get.txt":
+		a.discoveryText(w, r, a.writingGuide())
+	case r.URL.Path == "/write-by-get.html":
+		a.simplePage(w, r, "write with HTTP GET", "write with a GET request", `<p>A postcard needs an address. These are the addresses. This guide is written by the webmaster; examples are plain text and do not post when read.</p><pre>`+template.HTMLEscapeString(a.writingGuide())+`</pre><p><a href="/write-by-get.txt">Plain-text guide</a> · <a href="/help.txt">All supported methods</a> · <a href="/wall/">Read the wall</a></p>`)
 	case r.URL.Path == "/help.txt":
 		a.text(w, a.helpText())
 	case r.URL.Path == "/humans.txt":
@@ -228,12 +276,14 @@ func (a *app) route(w http.ResponseWriter, r *http.Request) {
 		a.nodeInfoDiscovery(w, r)
 	case r.URL.Path == "/nodeinfo/2.1":
 		a.nodeInfo(w, r)
-	case r.URL.Path == "/guestbook/" || r.URL.Path == "/cgi-bin/guestbook.cgi":
+	case r.URL.Path == "/guestbook/":
 		a.guestbook(w, r)
 	case strings.HasPrefix(r.URL.Path, "/guestbook/"):
 		a.guestbookItem(w, r)
 	case r.URL.Path == "/wall/" || r.URL.Path == "/wall.txt" || r.URL.Path == "/wall.json":
 		a.wall(w, r)
+	case r.URL.Path == "/chat/":
+		a.chatPage(w, r)
 	case r.URL.Path == "/notes/":
 		a.notesIndex(w, r)
 	case strings.HasPrefix(r.URL.Path, "/notes/"):
@@ -266,10 +316,23 @@ func (a *app) middleware(next http.Handler) http.Handler {
 		r = r.WithContext(context.WithValue(r.Context(), requestIDKey, rid))
 		w.Header().Set("X-Request-ID", rid)
 		w.Header().Add("Link", `</help.txt>; rel="help"`)
+		w.Header().Add("Link", `</llms.txt>; rel="alternate"; type="text/plain"`)
+		if isWriteURL(r) {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("X-Robots-Tag", "noindex, follow")
+		} else if r.URL.Path == "/search" && r.URL.Query().Get("q") != "" {
+			w.Header().Set("X-Robots-Tag", "noindex, follow")
+		}
 		w.Header().Add("Link", `</feed.atom>; rel="alternate"; type="application/atom+xml"`)
 		w.Header().Add("Link", `</opensearch.xml>; rel="search"; type="application/opensearchdescription+xml"`)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "same-origin")
+		w.Header().Add("Vary", "Accept")
+		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			// Public read-only data; lets other small sites embed the feeds.
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			w.Header().Set("Access-Control-Expose-Headers", "X-Write, X-Write-Note, ETag, Location")
+		}
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 		sw := &statusWriter{ResponseWriter: w}
 		next.ServeHTTP(sw, r)
@@ -317,7 +380,7 @@ func clip(s string, n int) string {
 }
 
 func (a *app) base(title string) baseData {
-	return baseData{Title: title, SiteName: a.siteName, BaseURL: a.baseURL + "/", Now: time.Now(), Count: time.Now().Unix() % 100000000}
+	return baseData{Title: title, SiteName: a.siteName, Now: time.Now(), Count: time.Now().Unix() % 100000000, BaseURL: a.baseURL}
 }
 
 func (a *app) health(w http.ResponseWriter, r *http.Request) {
@@ -330,7 +393,8 @@ func (a *app) health(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.WriteString(w, "ok\n")
 }
 
-func (a *app) render(w http.ResponseWriter, t *template.Template, d baseData) {
+func (a *app) render(w http.ResponseWriter, r *http.Request, t *template.Template, d baseData) {
+	a.pageMetadata(r, &d)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := t.ExecuteTemplate(w, "base", d); err != nil {
 		log.Printf("template: %v", err)
@@ -342,14 +406,22 @@ func (a *app) home(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w, "GET, HEAD, OPTIONS")
 		return
 	}
-	a.render(w, a.tHome, a.base("home"))
+	d := a.base("home")
+	d.Recent = a.recent(6)
+	wall := a.store.Wall()
+	for i := len(wall) - 1; i >= 0 && len(d.Wall) < 3; i-- {
+		d.Wall = append(d.Wall, wall[i])
+	}
+	d.Fortune = fortunes[int(time.Now().Unix()/3600)%len(fortunes)]
+	d.Uptime = time.Since(processStart).Truncate(time.Minute).String()
+	a.render(w, r, a.tHome, d)
 }
 func (a *app) indexText(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		methodNotAllowed(w, "GET, HEAD, OPTIONS")
 		return
 	}
-	a.text(w, "ONNWEE'S WWW PAGE\n==================\n/guestbook/\n/wall/\n/notes/\n/files/\n/reference/\n/search\n/help.txt\n")
+	a.text(w, strings.ToUpper(a.siteName)+"\n==================\n/guestbook/\n/wall/\n/chat/\n/notes/\n/files/\n/search\n/whatsnew.html   (or /recent.txt)\n/now.html\n/links.html      (or /links.txt)\n/webring/\n/buttons.html\n/cgi-bin/\n/reference/\n/archive/\n/sitemap.html    (or /sitemap.txt)\n/write-by-get.txt  (write with HTTP GET)\n/llms.txt\n/help.txt\n")
 }
 
 func (a *app) reference(w http.ResponseWriter, r *http.Request) {
@@ -379,7 +451,7 @@ func (a *app) simplePage(w http.ResponseWriter, r *http.Request, title, heading,
 	d := a.base(title)
 	d.Heading = heading
 	d.BodyHTML = template.HTML(body)
-	a.render(w, a.tPlain, d)
+	a.render(w, r, a.tPlain, d)
 }
 func (a *app) text(w http.ResponseWriter, s string) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -428,7 +500,7 @@ func (a *app) guestbook(w http.ResponseWriter, r *http.Request) {
 		if !a.allowWrite(w, r) {
 			return
 		}
-		var name, body string
+		var name, body, website, mood string
 		var reply int64
 		ct := r.Header.Get("Content-Type")
 		if strings.Contains(ct, "application/json") {
@@ -440,12 +512,14 @@ func (a *app) guestbook(w http.ResponseWriter, r *http.Request) {
 				Name    string `json:"name"`
 				Body    string `json:"body"`
 				ReplyTo int64  `json:"reply_to"`
+				Website string `json:"website"`
+				Mood    string `json:"mood"`
 			}
 			if json.Unmarshal(b, &v) != nil {
 				http.Error(w, "bad json", 400)
 				return
 			}
-			name, body, reply = v.Name, v.Body, v.ReplyTo
+			name, body, reply, website, mood = v.Name, v.Body, v.ReplyTo, v.Website, v.Mood
 		} else {
 			if err := r.ParseForm(); err != nil {
 				http.Error(w, "bad form", 400)
@@ -454,6 +528,8 @@ func (a *app) guestbook(w http.ResponseWriter, r *http.Request) {
 			name = r.FormValue("name")
 			body = r.FormValue("body")
 			reply, _ = strconv.ParseInt(r.FormValue("reply_to"), 10, 64)
+			website = r.FormValue("website")
+			mood = r.FormValue("mood")
 			if _, bad := safety.CredentialLike(body); bad {
 				http.Error(w, "content resembles a credential or private key and was not stored", 422)
 				return
@@ -472,7 +548,11 @@ func (a *app) guestbook(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "too large", 413)
 			return
 		}
-		v, err := a.store.AddGuestbook(name, body, reply)
+		website = cleanWebsite(website)
+		if !validMood(mood) {
+			mood = ""
+		}
+		v, err := a.store.AddGuestbookEntry(store.GuestbookEntry{Name: name, Body: body, ReplyTo: reply, Website: website, Mood: mood})
 		if err != nil {
 			http.Error(w, "store error", 500)
 			return
@@ -489,6 +569,9 @@ func (a *app) guestbook(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w, "GET, HEAD, POST, OPTIONS")
 		return
 	}
+	if r.Method == http.MethodGet && r.URL.Query().Get("body") != "" {
+		a.guestbookViaGet(w, r)
+	}
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	if page < 1 {
 		page = 1
@@ -501,6 +584,9 @@ func (a *app) guestbook(w http.ResponseWriter, r *http.Request) {
 	}
 	if wantsText(r) {
 		var b strings.Builder
+		if n := writeNote(w); n != "" {
+			fmt.Fprintf(&b, "# %s\n", n)
+		}
 		for _, v := range items {
 			fmt.Fprintf(&b, "%d|%s|%s|%s\n", v.ID, v.Time.Format(time.RFC3339), oneLine(v.Name), oneLine(v.Body))
 		}
@@ -510,12 +596,198 @@ func (a *app) guestbook(w http.ResponseWriter, r *http.Request) {
 	d := a.base("guestbook")
 	d.Heading = "guestbook"
 	d.Intro = fmt.Sprintf("Leave a note. This page is public. %d entr%s total.", total, plural(total))
-	d.FormHTML = template.HTML(`<form method="post" action="/guestbook/"><p><label>name <input name="name" type="text" maxlength="80"></label></p><p><textarea name="body" maxlength="65536" placeholder="say something"></textarea></p><p><input type="submit" value="SIGN GUESTBOOK"></p></form>`)
+	if n := writeNote(w); n != "" {
+		d.Intro = "*** " + n + " *** " + d.Intro
+	}
+	replyField := ""
+	if rt, _ := strconv.ParseInt(r.URL.Query().Get("reply_to"), 10, 64); rt > 0 {
+		if _, ok := a.store.GuestbookByID(rt); ok {
+			replyField = fmt.Sprintf(`<input type="hidden" name="reply_to" value="%d"><span class="small">replying to <a href="/guestbook/%d">#%d</a></span> `, rt, rt, rt)
+		}
+	}
+	d.FormHTML = template.HTML(`<form method="post" action="/guestbook/" class="gb-form" id="sign"><p>` + replyField + `<label>name <input name="name" type="text" maxlength="80"></label> <label>homepage <input name="website" type="url" maxlength="200" placeholder="https://"></label> ` + moodOptions() + `</p><p><textarea name="body" maxlength="65536" placeholder="say something"></textarea></p><p><input type="submit" value="SIGN GUESTBOOK"></p></form>` + fmt.Sprintf(byLinkHint, "/guestbook/?name=you&amp;body=hello"))
 	for _, v := range items {
-		d.Items = append(d.Items, template.HTML(fmt.Sprintf(`<b><a href="/guestbook/%d">#%d</a> %s</b> <span class="small">%s</span><pre>%s</pre>`, v.ID, v.ID, template.HTMLEscapeString(v.Name), v.Time.Format("2006-01-02 15:04 UTC"), template.HTMLEscapeString(v.Body))))
+		d.Items = append(d.Items, guestbookEntryHTML(v))
 	}
 	d.PageNav = guestbookPageNav(page, perPage, total)
-	a.render(w, a.tList, d)
+	a.render(w, r, a.tList, d)
+}
+
+// cleanWebsite keeps only ordinary http(s) URLs of sane length for the classic
+// guestbook homepage field. Anything else is dropped silently.
+func cleanWebsite(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" || len(s) > 200 {
+		return ""
+	}
+	u, err := url.Parse(s)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return ""
+	}
+	return u.String()
+}
+
+func guestbookEntryHTML(v store.GuestbookEntry) template.HTML {
+	var b strings.Builder
+	fmt.Fprintf(&b, `<b><a href="/guestbook/%d">#%d</a> %s</b>`, v.ID, v.ID, template.HTMLEscapeString(v.Name))
+	if v.Mood != "" {
+		fmt.Fprintf(&b, ` <span class="mood">%s</span>`, template.HTMLEscapeString(v.Mood))
+	}
+	if v.Website != "" {
+		fmt.Fprintf(&b, ` <a class="homepage" href="%s" rel="nofollow ugc noopener">%s</a>`, template.HTMLEscapeString(v.Website), template.HTMLEscapeString(displayHost(v.Website)))
+	}
+	fmt.Fprintf(&b, ` <span class="small">%s</span>`, v.Time.Format("2006-01-02 15:04 UTC"))
+	if v.ReplyTo != 0 {
+		fmt.Fprintf(&b, ` <span class="small">re: <a href="/guestbook/%d">#%d</a></span>`, v.ReplyTo, v.ReplyTo)
+	}
+	fmt.Fprintf(&b, `<pre>%s</pre>`, template.HTMLEscapeString(v.Body))
+	return template.HTML(b.String())
+}
+
+func displayHost(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return raw
+	}
+	return strings.TrimPrefix(u.Host, "www.")
+}
+
+// Link-style writes. Some clients can only follow links or fetch URLs, so
+// the guestbook, wall, and notes also accept a write through GET when a
+// specific query parameter is present. Ordinary page loads never carry these
+// parameters. Wall/guestbook duplicates are suppressed within a recent
+// window; identical note sets are unchanged, but appends can repeat.
+// The event log records the
+// method, so GET-borne writes stay distinguishable from form/PUT writes.
+
+// setWriteNote records the outcome of a write-by-link both as a header and
+// as a line the rendered page will show, because a client that can only
+// fetch may see nothing but the body.
+func setWriteNote(w http.ResponseWriter, header, human string) {
+	w.Header().Set("X-Write", header)
+	w.Header().Set("X-Write-Note", human)
+}
+
+func writeNote(w http.ResponseWriter) string {
+	return w.Header().Get("X-Write-Note")
+}
+
+const byLinkHint = `<p class="small by-link"><b>Write with HTTP GET:</b> fetch a URL like <code>%s</code> to leave public text. URL-encode your message. Add <code>&amp;format=txt</code> for plain output; check <code>X-Write</code> or the confirmation line, then read back the stored text. This example is not a clickable write link. <a href="/write-by-get.html">GET writing guide</a> · <a href="/write-by-get.txt">plain text</a>.</p>`
+
+func (a *app) guestbookViaGet(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	name := strings.TrimSpace(q.Get("name"))
+	if name == "" {
+		name = "anon"
+	}
+	body := strings.TrimSpace(q.Get("body"))
+	if body == "" || len(name) > 80 || int64(len(body)) > a.maxWrite {
+		return
+	}
+	if _, bad := safety.CredentialLike(body); bad {
+		setWriteNote(w, "rejected credential-like", "not stored: that looks like a credential or private key")
+		return
+	}
+	if recent, _ := a.store.GuestbookPage(1, 25); len(recent) > 0 {
+		for _, e := range recent {
+			if e.Name == name && e.Body == body {
+				setWriteNote(w, fmt.Sprintf("duplicate guestbook/%d", e.ID), fmt.Sprintf("already signed as #%d, not stored again", e.ID))
+				return
+			}
+		}
+	}
+	if !a.writeLimiter.Allow(a.remoteHash(r)) {
+		setWriteNote(w, "rate-limited", "not stored: too many writes from your address this hour")
+		return
+	}
+	reply, _ := strconv.ParseInt(q.Get("reply_to"), 10, 64)
+	mood := q.Get("mood")
+	if !validMood(mood) {
+		mood = ""
+	}
+	v, err := a.store.AddGuestbookEntry(store.GuestbookEntry{Name: name, Body: body, ReplyTo: reply, Website: cleanWebsite(q.Get("website")), Mood: mood})
+	if err != nil {
+		return
+	}
+	a.logWrite(r, "guestbook", strconv.FormatInt(v.ID, 10))
+	setWriteNote(w, fmt.Sprintf("guestbook/%d", v.ID), fmt.Sprintf("stored as /guestbook/%d", v.ID))
+	w.Header().Set("Location", fmt.Sprintf("/guestbook/%d", v.ID))
+}
+
+func (a *app) wallViaGet(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	name := clip(strings.TrimSpace(q.Get("name")), 80)
+	if name == "" {
+		name = "anon"
+	}
+	body := clip(strings.TrimSpace(q.Get("post")), int(a.maxWrite))
+	if body == "" {
+		return
+	}
+	if _, bad := safety.CredentialLike(body); bad {
+		setWriteNote(w, "rejected credential-like", "not stored: that looks like a credential or private key")
+		return
+	}
+	items := a.store.Wall()
+	for i := len(items) - 1; i >= 0 && i >= len(items)-25; i-- {
+		if items[i].Name == name && items[i].Body == body {
+			setWriteNote(w, fmt.Sprintf("duplicate wall/%d", items[i].ID), fmt.Sprintf("already on the wall as #%d, not stored again", items[i].ID))
+			return
+		}
+	}
+	if !a.writeLimiter.Allow(a.remoteHash(r)) {
+		setWriteNote(w, "rate-limited", "not stored: too many writes from your address this hour")
+		return
+	}
+	v, err := a.store.AddWall(name, body)
+	if err != nil {
+		return
+	}
+	a.logWrite(r, "wall", strconv.FormatInt(v.ID, 10))
+	setWriteNote(w, fmt.Sprintf("wall/%d", v.ID), fmt.Sprintf("stored as wall #%d", v.ID))
+}
+
+// noteViaGet stores ?set= as the whole note or adds ?append= as a new line.
+// It returns false only when it has already written a response.
+func (a *app) noteViaGet(w http.ResponseWriter, r *http.Request, p string) bool {
+	q := r.URL.Query()
+	current, exists := a.store.Note(p)
+	var body string
+	switch {
+	case q.Has("set"):
+		body = q.Get("set")
+	default:
+		line := q.Get("append")
+		if exists && current.Body != "" && !strings.HasSuffix(current.Body, "\n") {
+			body = current.Body + "\n" + line
+		} else {
+			body = current.Body + line
+		}
+	}
+	if int64(len(body)) > a.maxWrite {
+		http.Error(w, "too large", 413)
+		return false
+	}
+	if kind, bad := safety.CredentialLike(body); bad {
+		http.Error(w, "content resembles a credential or private key ("+kind+") and was not stored", 422)
+		return false
+	}
+	if exists && current.Body == body {
+		setWriteNote(w, "unchanged", "note already had that content")
+		return true
+	}
+	if !a.writeLimiter.Allow(a.remoteHash(r)) {
+		http.Error(w, "too many writes; try later", http.StatusTooManyRequests)
+		return false
+	}
+	v, err := a.store.PutNote(p, body, "text/plain")
+	if err != nil {
+		http.Error(w, err.Error(), 400)
+		return false
+	}
+	a.logWrite(r, "note", v.Path)
+	setWriteNote(w, fmt.Sprintf("note/%s v%d", v.Path, v.Version), fmt.Sprintf("stored /notes/%s version %d", v.Path, v.Version))
+	return true
 }
 
 func plural(n int) string {
@@ -567,13 +839,13 @@ func (a *app) guestbookItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if ext == ".txt" || wantsText(r) {
-		a.text(w, fmt.Sprintf("#%d\n%s\n%s\n\n%s\n", v.ID, v.Name, v.Time.Format(time.RFC3339), v.Body))
+		a.text(w, fmt.Sprintf("#%d\n%s\n%s\n%s\n\n%s\n", v.ID, v.Name, v.Website, v.Time.Format(time.RFC3339), v.Body))
 		return
 	}
 	d := a.base(fmt.Sprintf("guestbook #%d", id))
 	d.Heading = fmt.Sprintf("guestbook #%d", id)
-	d.BodyHTML = template.HTML(fmt.Sprintf(`<p><b>%s</b> <span class="small">%s</span></p><pre>%s</pre><p class="small"><a href="%d.txt">text</a> | <a href="%d.json">json</a></p>`, template.HTMLEscapeString(v.Name), v.Time.Format("2006-01-02 15:04 UTC"), template.HTMLEscapeString(v.Body), id, id))
-	a.render(w, a.tPlain, d)
+	d.BodyHTML = template.HTML(fmt.Sprintf(`<div class="entry">%s</div><p class="small"><a href="%d.txt">text</a> | <a href="%d.json">json</a> | <a href="/guestbook/?reply_to=%d#sign">reply</a></p>`, guestbookEntryHTML(v), id, id, id))
+	a.render(w, r, a.tPlain, d)
 }
 
 func (a *app) wall(w http.ResponseWriter, r *http.Request) {
@@ -581,21 +853,39 @@ func (a *app) wall(w http.ResponseWriter, r *http.Request) {
 		if !a.allowWrite(w, r) {
 			return
 		}
-		if err := r.ParseForm(); err != nil {
-			http.Error(w, "bad form", 400)
-			return
+		var name, body string
+		if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+			b, ok := a.readLimited(w, r)
+			if !ok {
+				return
+			}
+			var v struct {
+				Name string `json:"name"`
+				Body string `json:"body"`
+			}
+			if json.Unmarshal(b, &v) != nil {
+				http.Error(w, "bad json", 400)
+				return
+			}
+			name, body = v.Name, v.Body
+		} else {
+			if err := r.ParseForm(); err != nil {
+				http.Error(w, "bad form", 400)
+				return
+			}
+			name, body = r.FormValue("name"), r.FormValue("body")
+			if _, bad := safety.CredentialLike(body); bad {
+				http.Error(w, "content resembles a credential or private key and was not stored", 422)
+				return
+			}
 		}
-		name := strings.TrimSpace(r.FormValue("name"))
+		name = strings.TrimSpace(name)
 		if name == "" {
 			name = "anon"
 		}
-		body := strings.TrimSpace(r.FormValue("body"))
+		body = strings.TrimSpace(body)
 		if body == "" {
 			http.Error(w, "empty message", 400)
-			return
-		}
-		if _, bad := safety.CredentialLike(body); bad {
-			http.Error(w, "content resembles a credential or private key and was not stored", 422)
 			return
 		}
 		v, err := a.store.AddWall(clip(name, 80), clip(body, int(a.maxWrite)))
@@ -604,8 +894,12 @@ func (a *app) wall(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.logWrite(r, "wall", strconv.FormatInt(v.ID, 10))
-		if wantsJSON(r) {
+		if wantsJSON(r) || strings.Contains(r.Header.Get("Content-Type"), "application/json") {
 			writeJSON(w, v)
+			return
+		}
+		if r.URL.Path == "/chat/" {
+			http.Redirect(w, r, "/chat/", 303)
 			return
 		}
 		http.Redirect(w, r, "/wall/", 303)
@@ -615,8 +909,15 @@ func (a *app) wall(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w, "GET, HEAD, POST, OPTIONS")
 		return
 	}
+	if r.Method == http.MethodGet && r.URL.Query().Get("post") != "" {
+		a.wallViaGet(w, r)
+	}
 	items := a.store.Wall()
 	after, _ := strconv.ParseInt(r.URL.Query().Get("after"), 10, 64)
+	var modified time.Time
+	if n := len(items); n > 0 {
+		modified = items[n-1].Time
+	}
 	if after > 0 {
 		var filtered []store.WallEntry
 		for _, v := range items {
@@ -626,12 +927,28 @@ func (a *app) wall(w http.ResponseWriter, r *http.Request) {
 		}
 		items = filtered
 	}
+	// Hash the selected window, including empty results, rather than using
+	// only its last ID: older entries can leave the wall's bounded window.
+	encoded, _ := json.Marshal(items)
+	format := "html"
+	if wantsJSON(r) {
+		format = "json"
+	} else if wantsText(r) {
+		format = "txt"
+	}
+	etag := fmt.Sprintf(`W/"wall-%x-%s"`, sha256.Sum256(encoded), format)
+	if notModified(w, r, etag, modified) {
+		return
+	}
 	if wantsJSON(r) {
 		writeJSON(w, items)
 		return
 	}
 	if wantsText(r) {
 		var b strings.Builder
+		if n := writeNote(w); n != "" {
+			fmt.Fprintf(&b, "# %s\n", n)
+		}
 		for _, v := range items {
 			fmt.Fprintf(&b, "%d|%d|%s|%s\n", v.ID, v.Time.Unix(), oneLine(v.Name), oneLine(v.Body))
 		}
@@ -641,11 +958,14 @@ func (a *app) wall(w http.ResponseWriter, r *http.Request) {
 	d := a.base("wall")
 	d.Heading = "the wall"
 	d.Intro = "One long public scratch wall."
-	d.FormHTML = template.HTML(`<form method="post" action="/wall/"><p><input name="name" type="text" maxlength="80" placeholder="name (optional)"></p><p><textarea name="body" maxlength="65536"></textarea></p><input type="submit" value="WRITE ON WALL"></form>`)
+	if n := writeNote(w); n != "" {
+		d.Intro = "*** " + n + " *** " + d.Intro
+	}
+	d.FormHTML = template.HTML(`<form method="post" action="/wall/"><p><input name="name" type="text" maxlength="80" placeholder="name (optional)"></p><p><textarea name="body" maxlength="65536"></textarea></p><input type="submit" value="WRITE ON WALL"></form>` + fmt.Sprintf(byLinkHint, "/wall/?name=you&amp;post=hello"))
 	for _, v := range items {
 		d.Items = append(d.Items, template.HTML(fmt.Sprintf(`<span class="small">#%d %s</span> <b>%s</b><pre>%s</pre>`, v.ID, v.Time.Format("2006-01-02 15:04:05"), template.HTMLEscapeString(v.Name), template.HTMLEscapeString(v.Body))))
 	}
-	a.render(w, a.tList, d)
+	a.render(w, r, a.tList, d)
 }
 
 func (a *app) notesIndex(w http.ResponseWriter, r *http.Request) {
@@ -692,17 +1012,21 @@ func (a *app) notesIndex(w http.ResponseWriter, r *http.Request) {
 	d := a.base("notes")
 	d.Heading = "public notes"
 	d.Intro = "A public hierarchical scratch namespace. Paths use letters, digits, '.', '-', '_', '~', '@', and '+'."
-	d.FormHTML = template.HTML(`<form method="post" action="/notes/"><p><label>path /notes/<input name="path" type="text" placeholder="project/scratch"></label></p><p><textarea name="body"></textarea></p><input type="submit" value="SAVE NOTE"></form>`)
+	d.FormHTML = template.HTML(`<form method="post" action="/notes/"><p><label>path /notes/<input name="path" type="text" placeholder="project/scratch"></label></p><p><textarea name="body"></textarea></p><input type="submit" value="SAVE NOTE"></form>` + fmt.Sprintf(byLinkHint, "/notes/your-folder/your-note?set=hello") + `<p class="small">Folders list themselves: <code>/notes/your-folder/</code>. <code>?append=line</code> adds to a note instead of replacing it.</p>`)
 	for _, v := range notes {
 		d.Items = append(d.Items, template.HTML(fmt.Sprintf(`<a class="path" href="/notes/%s">/notes/%s</a> <span class="small">v%d %s</span><pre>%s</pre>`, v.Path, template.HTMLEscapeString(v.Path), v.Version, v.Time.Format("2006-01-02 15:04"), template.HTMLEscapeString(clip(v.Body, 300)))))
 	}
-	a.render(w, a.tList, d)
+	a.render(w, r, a.tList, d)
 }
 
 func (a *app) note(w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimPrefix(r.URL.Path, "/notes/")
 	if p == "" {
 		a.notesIndex(w, r)
+		return
+	}
+	if strings.HasSuffix(p, "/") {
+		a.noteDir(w, r, strings.Trim(p, "/"))
 		return
 	}
 	if r.Method == http.MethodPut {
@@ -727,6 +1051,10 @@ func (a *app) note(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.logWrite(r, "note", v.Path)
+		setWriteNote(w, fmt.Sprintf("note/%s v%d", v.Path, v.Version), fmt.Sprintf("stored /notes/%s version %d", v.Path, v.Version))
+		w.Header().Set("ETag", noteETag(v.Version, "json"))
+		w.Header().Set("Last-Modified", v.Time.UTC().Format(http.TimeFormat))
+		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, v)
 		return
 	}
@@ -734,13 +1062,19 @@ func (a *app) note(w http.ResponseWriter, r *http.Request) {
 		methodNotAllowed(w, "GET, HEAD, PUT, OPTIONS")
 		return
 	}
+	if r.Method == http.MethodGet && (r.URL.Query().Has("set") || r.URL.Query().Get("append") != "") {
+		if !a.noteViaGet(w, r, p) {
+			return
+		}
+	}
 	v, ok := a.store.Note(p)
 	if !ok {
 		a.notFound(w, r)
 		return
 	}
-	w.Header().Set("ETag", fmt.Sprintf(`"note-%d"`, v.Version))
-	w.Header().Set("Last-Modified", v.Time.UTC().Format(http.TimeFormat))
+	if notModified(w, r, noteETag(v.Version, noteRepresentation(r)), v.Time) {
+		return
+	}
 	w.Header().Add("Link", fmt.Sprintf(`</notes/%s?format=json>; rel="alternate"; type="application/json"`, v.Path))
 	if wantsJSON(r) {
 		writeJSON(w, v)
@@ -753,8 +1087,66 @@ func (a *app) note(w http.ResponseWriter, r *http.Request) {
 	}
 	d := a.base(v.Path)
 	d.Heading = "/notes/" + v.Path
-	d.BodyHTML = template.HTML(fmt.Sprintf(`<pre>%s</pre><p class="small">version %d · %s · <a href="?format=txt">text</a> · <a href="?format=json">json</a></p>`, template.HTMLEscapeString(v.Body), v.Version, v.Time.Format(time.RFC3339)))
-	a.render(w, a.tPlain, d)
+	folder := path.Dir(v.Path)
+	if folder == "." {
+		folder = ""
+	}
+	note := ""
+	if n := writeNote(w); n != "" {
+		note = fmt.Sprintf(`<p class="small">*** %s ***</p>`, template.HTMLEscapeString(n))
+	}
+	d.BodyHTML = template.HTML(note + fmt.Sprintf(`<pre>%s</pre><p class="small">version %d · %s · <a href="?format=txt">text</a> · <a href="?format=json">json</a> · folder <a href="/notes/%s/">/notes/%s/</a></p>`, template.HTMLEscapeString(v.Body), v.Version, v.Time.Format(time.RFC3339), template.HTMLEscapeString(folder), template.HTMLEscapeString(folder)) + fmt.Sprintf(byLinkHint, "/notes/"+template.HTMLEscapeString(v.Path)+"?append=another+line"))
+	a.render(w, r, a.tPlain, d)
+}
+
+// noteDir lists a note prefix like a directory: notes directly under it plus
+// sub-folders. Folders exist only because somebody used them.
+func (a *app) noteDir(w http.ResponseWriter, r *http.Request, prefix string) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		methodNotAllowed(w, "GET, HEAD, OPTIONS")
+		return
+	}
+	notes, dirs := a.store.NoteChildren(prefix)
+	if len(notes) == 0 && len(dirs) == 0 {
+		a.notFound(w, r)
+		return
+	}
+	if wantsJSON(r) {
+		writeJSON(w, map[string]any{"prefix": prefix, "dirs": dirs, "notes": notes})
+		return
+	}
+	if wantsText(r) || !accepts(r, "text/html") {
+		var b strings.Builder
+		for _, d := range dirs {
+			fmt.Fprintf(&b, "%s/\n", d)
+		}
+		for _, v := range notes {
+			fmt.Fprintf(&b, "%s\t%d\t%s\n", path.Base(v.Path), v.Version, v.Time.Format(time.RFC3339))
+		}
+		a.text(w, b.String())
+		return
+	}
+	d := a.base("/notes/" + prefix + "/")
+	d.Heading = "/notes/" + prefix + "/"
+	var b strings.Builder
+	b.WriteString(`<pre class="tree">`)
+	parent := path.Dir(prefix)
+	if parent == "." {
+		fmt.Fprintf(&b, "<a href=\"/notes/\">..</a>/\n")
+	} else {
+		fmt.Fprintf(&b, "<a href=\"/notes/%s/\">..</a>/\n", template.HTMLEscapeString(parent))
+	}
+	for _, dir := range dirs {
+		fmt.Fprintf(&b, "<a href=\"/notes/%s/%s/\">%s</a>/\n", template.HTMLEscapeString(prefix), template.HTMLEscapeString(dir), template.HTMLEscapeString(dir))
+	}
+	for _, v := range notes {
+		fmt.Fprintf(&b, "<a href=\"/notes/%s\">%s</a>  <span class=\"small\">v%d %s</span>\n", template.HTMLEscapeString(v.Path), template.HTMLEscapeString(path.Base(v.Path)), v.Version, v.Time.Format("2006-01-02 15:04"))
+	}
+	b.WriteString(`</pre><p class="small">Save a note inside this folder from the <a href="/notes/">notes page</a> by giving it a path that starts with <code>`)
+	b.WriteString(template.HTMLEscapeString(prefix + "/"))
+	b.WriteString(`</code>.</p>`)
+	d.BodyHTML = template.HTML(b.String())
+	a.render(w, r, a.tPlain, d)
 }
 
 func (a *app) files(w http.ResponseWriter, r *http.Request) {
@@ -815,7 +1207,7 @@ func (a *app) files(w http.ResponseWriter, r *http.Request) {
 	for _, v := range items {
 		d.Items = append(d.Items, template.HTML(fmt.Sprintf(`<a href="/files/%d/%s">%s</a> <span class="small">%d bytes · %s · sha256:%s</span>`, v.ID, url.PathEscape(v.Name), template.HTMLEscapeString(v.Name), v.Size, v.Time.Format("2006-01-02"), v.SHA256[:12])))
 	}
-	a.render(w, a.tList, d)
+	a.render(w, r, a.tList, d)
 }
 
 func (a *app) fileItem(w http.ResponseWriter, r *http.Request) {
@@ -860,7 +1252,7 @@ func (a *app) search(w http.ResponseWriter, r *http.Request) {
 	for _, v := range results {
 		d.Items = append(d.Items, template.HTML(fmt.Sprintf(`<b>%s</b> <a href="%s">%s</a><br><span class="small">%s</span><pre>%s</pre>`, template.HTMLEscapeString(v.Kind), template.HTMLEscapeString(v.URL), template.HTMLEscapeString(v.Title), v.Time.Format(time.RFC3339), template.HTMLEscapeString(v.Snippet))))
 	}
-	a.render(w, a.tList, d)
+	a.render(w, r, a.tList, d)
 }
 
 func (a *app) feedItems() []map[string]any {
@@ -941,10 +1333,12 @@ func (a *app) feedAtom(w http.ResponseWriter, r *http.Request) {
 func (a *app) handleOptions(w http.ResponseWriter, r *http.Request) {
 	allow := "GET, HEAD, OPTIONS"
 	switch {
-	case r.URL.Path == "/guestbook/" || r.URL.Path == "/wall/" || r.URL.Path == "/notes/" || r.URL.Path == "/files/":
+	case r.URL.Path == "/guestbook/" || r.URL.Path == "/wall/" || r.URL.Path == "/chat/" || r.URL.Path == "/notes/" || r.URL.Path == "/files/":
 		allow = "GET, HEAD, POST, OPTIONS"
-	case strings.HasPrefix(r.URL.Path, "/notes/"):
+	case strings.HasPrefix(r.URL.Path, "/notes/") && !strings.HasSuffix(r.URL.Path, "/"):
 		allow = "GET, HEAD, PUT, OPTIONS"
+	case r.URL.Path == "/cgi-bin/sha256.cgi" || r.URL.Path == "/cgi-bin/wc.cgi" || r.URL.Path == "/cgi-bin/guestbook.cgi":
+		allow = "GET, HEAD, POST, OPTIONS"
 	}
 	w.Header().Set("Allow", allow)
 	w.Header().Set("Accept-Post", "application/x-www-form-urlencoded, application/json, multipart/form-data")
@@ -953,7 +1347,7 @@ func (a *app) handleOptions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) robots(w http.ResponseWriter, r *http.Request) {
-	a.text(w, "User-agent: *\nAllow: /\nSitemap: "+a.baseURL+"/sitemap.xml\n")
+	a.text(w, "User-agent: *\nAllow: /\nDisallow: /cgi-bin/uuid.cgi\nDisallow: /cgi-bin/env.cgi\nDisallow: /*?*post=\nDisallow: /*?*body=\nDisallow: /*?*set=\nDisallow: /*?*append=\nSitemap: "+a.baseURL+"/sitemap.xml\n# Read /llms.txt and /write-by-get.txt for the public writing guide.\n")
 }
 func (a *app) sitemap(w http.ResponseWriter, r *http.Request) {
 	type U struct {
@@ -965,7 +1359,7 @@ func (a *app) sitemap(w http.ResponseWriter, r *http.Request) {
 		URLs    []U      `xml:"url"`
 	}
 	s := US{Xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9"}
-	for _, p := range []string{"/", "/guestbook/", "/wall/", "/notes/", "/files/", "/links.html", "/help.txt", "/feed.atom", "/reference/", "/reference/plain-text.txt", "/reference/text-formats.txt", "/reference/backup-checklist.txt", "/reference/changes.txt", "/reference/http-relay.txt"} {
+	for _, p := range a.sitemapPaths() {
 		s.URLs = append(s.URLs, U{a.baseURL + p})
 	}
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
@@ -1013,7 +1407,7 @@ func (a *app) nodeInfo(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) readmeText() string {
-	return "WELCOME\n\nThis is a small personal web server.\n\nMost pages can be read normally in a browser.\n\nSome resources also have plain-text or structured versions.\n\nUseful places:\n\n/guestbook/\n/wall/\n/notes/\n/files/\n/archive/\n\nEverything in these directories should be assumed public.\n\nStable links are intentional.\n\nIf you find something useful, you may link directly to it.\n"
+	return "WELCOME\n\nThis is a small personal web server.\n\nMost pages can be read normally in a browser.\n\nSome resources also have plain-text or structured versions.\n\nUseful places:\n\n/guestbook/\n/wall/\n/notes/\n/files/\n/whatsnew.html\n/links.html\n/cgi-bin/\n/archive/\n\nEverything in these directories should be assumed public.\n\nStable links are intentional.\n\nHumans, scripts, and language models may leave public text with HTTP GET.\nRead /write-by-get.txt for examples and /llms.txt for a site map.\nThe wall and guestbook deduplicate recent matching entries; appends can repeat.\n\nIf you find something useful, you may link directly to it.\n"
 }
 func (a *app) helpText() string {
 	return `SITE HELP
@@ -1021,24 +1415,45 @@ func (a *app) helpText() string {
 
 Everything here is public.
 
+WRITE WITH HTTP GET
+  /write-by-get.txt           examples, URL encoding, and confirmation
+  /write-by-get.html          the same guide in HTML
+  /llms.txt                  a map for language models
+
 GUESTBOOK
   GET  /guestbook/
   POST /guestbook/            form fields: name, body, reply_to
   GET  /guestbook/<id>.txt
   GET  /guestbook/<id>.json
 
+  form fields also accept: website (http/https URL), mood (text smiley)
+  mood accepts only: :-) :-D ;-) :-P :-| :-( 8-) >:-( 0:-) :-o
+  Other mood values are ignored. The same list is offered by the HTML form.
+  GET  /guestbook/?name=<n>&body=<text>   sign by link (for clients that
+                              can only fetch). Same fields as the form.
+  GET  /cgi-bin/guestbook.cgi same guestbook, older address
+
 WALL
   GET  /wall/
   GET  /wall.txt?after=<id>
   GET  /wall.json?after=<id>
-  POST /wall/                 form fields: name, body
+  POST /wall/                 form fields: name, body (or a JSON object)
+  GET  /wall/?name=<n>&post=<text>        write by link, then shows the wall
+  GET  /chat/                 the wall as a self-refreshing chat room
 
 NOTES
   GET  /notes/
-  GET  /notes/<path>
+  GET  /notes/<folder>/       list a folder (folders exist once used)
+  GET  /notes/<path>          ETag + If-None-Match / If-Modified-Since
   PUT  /notes/<path>          request body becomes current note
+  GET  /notes/<path>?set=<text>           same, by link
+  GET  /notes/<path>?append=<line>        add a line to the note, by link
   GET  /notes/<path>?format=json
   POST /notes/                form fields: path, body
+
+WHAT'S NEW
+  /whatsnew.html              recent changes everywhere
+  /recent.txt                 same, one line per change
 
 FILES
   GET  /files/
@@ -1048,10 +1463,16 @@ FEEDS
   /feed.json
   /feed.ndjson
   /feed.atom
+  /blogroll.opml              links page as OPML
+
+CGI-BIN (nothing stored)
+  /cgi-bin/time.cgi  /cgi-bin/uuid.cgi  /cgi-bin/fortune.cgi
+  /cgi-bin/env.cgi   /cgi-bin/ip.cgi    /cgi-bin/sha256.cgi   /cgi-bin/wc.cgi
+  /uptime.txt
 
 DISCOVERY
   /robots.txt
-  /sitemap.xml
+  /sitemap.xml  /sitemap.txt  /sitemap.html
   /.well-known/host-meta
   /.well-known/host-meta.json
   /.well-known/site-meta.json
@@ -1060,8 +1481,28 @@ DISCOVERY
 Many collection endpoints honor Accept: text/plain or application/json.
 OPTIONS returns supported methods.
 
-Maximum write size is intentionally small. Text-like uploads only.
-Credentials and private keys are rejected when recognized.
+Writes by link: matching name/text pairs are deduplicated against the
+last 25 wall or guestbook entries. Repeating ?set= is unchanged when the
+note already has that exact content. Repeating ?append= adds the line
+again; read the note before retrying. HEAD never writes.
+
+GET write outcomes and successful note PUTs carry X-Write and X-Write-Note.
+Wall and guestbook text output also includes a confirmation line. HTTP 200
+alone does not prove a write; GET outcomes can be duplicate, unchanged,
+rejected credential-like, or rate-limited. Check /write-by-get.txt for details,
+then read back the stored text. Cross-origin GET clients can read the headers.
+
+Note and wall reads support weak ETags (stable across content encodings),
+If-None-Match lists or *, and If-Modified-Since. If-None-Match takes precedence.
+Keep validators with their selected representation (text, JSON, or HTML).
+Conditional headers never suppress a deliberate GET write's confirmation.
+Wall text has unescaped pipes in visitor fields; use /wall.json for parsing.
+
+Maximum write size is intentionally small. GET URLs also face client and proxy
+length limits; use POST/PUT for larger text. Text-like uploads only.
+Credentials and private keys are rejected when recognized; the filter cannot
+catch every secret. Notes have no owners. Empty set clears content but leaves
+the note in listings; there is no public delete method.
 `
 }
 
@@ -1089,7 +1530,7 @@ func (a *app) observatory(w http.ResponseWriter, r *http.Request) {
 	d := a.base("observatory")
 	d.Heading = "observatory"
 	d.BodyHTML = template.HTML(b.String())
-	a.render(w, a.tPlain, d)
+	a.render(w, r, a.tPlain, d)
 }
 func (a *app) events(w http.ResponseWriter, r *http.Request) {
 	if !a.admin(r) {
@@ -1125,7 +1566,7 @@ func (a *app) notFound(w http.ResponseWriter, r *http.Request) {
 	d.Heading = "404 file not found"
 	d.BodyHTML = template.HTML(`<p>The requested file wandered off.</p><p><a href="/">home</a> · <a href="/search">search</a> · <a href="/help.txt">help.txt</a></p>`)
 	w.WriteHeader(404)
-	a.render(w, a.tPlain, d)
+	a.render(w, r, a.tPlain, d)
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

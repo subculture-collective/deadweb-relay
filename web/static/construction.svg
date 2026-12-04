@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="48" viewBox="0 0 200 48">
+<defs>
+<pattern id="s" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="10" height="20" fill="#111"/><rect x="10" width="10" height="20" fill="#ffd400"/>
+<animateTransform attributeName="patternTransform" type="translate" from="0 0" to="20 0" dur="0.8s" repeatCount="indefinite" additive="sum"/>
+</pattern>
+</defs>
+<rect width="200" height="48" fill="url(#s)"/>
+<rect x="24" y="9" width="152" height="30" fill="#ffd400" stroke="#111" stroke-width="3"/>
+<text x="100" y="30" font-family="Impact,'Arial Black',sans-serif" font-size="15" font-weight="bold" fill="#111" text-anchor="middle" textLength="140" lengthAdjust="spacingAndGlyphs">UNDER CONSTRUCTION</text>
+<g transform="translate(12 24)"><circle r="6" fill="#ff6600"><animate attributeName="fill" values="#ff6600;#ff0000;#ff6600" dur="0.6s" repeatCount="indefinite"/></circle></g>
+<g transform="translate(188 24)"><circle r="6" fill="#ff0000"><animate attributeName="fill" values="#ff0000;#ff6600;#ff0000" dur="0.6s" repeatCount="indefinite"/></circle></g>
+</svg>

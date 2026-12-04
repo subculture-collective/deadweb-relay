@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="31" viewBox="0 0 88 31">
+<rect width="88" height="31" fill="#c0c0c0"/><rect x="1" y="1" width="86" height="29" fill="#f26522"/>
+<rect x="1" y="1" width="86" height="1" fill="#fff" opacity=".6"/><rect x="1" y="29" width="86" height="1" fill="#000" opacity=".6"/>
+<circle cx="10" cy="22" r="2.5" fill="#fff"/><path d="M7 14 a8 8 0 0 1 8 8" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M7 8 a14 14 0 0 1 14 14" fill="none" stroke="#fff" stroke-width="2.5"/>
+<text x="52" y="13" font-family="Verdana,Arial,sans-serif" font-size="8" fill="#fff" text-anchor="middle">subscribe</text>
+<text x="52" y="25" font-family="Verdana,Arial,sans-serif" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">ATOM / RSS</text>
+</svg>

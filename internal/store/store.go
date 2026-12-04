@@ -22,6 +22,8 @@ type GuestbookEntry struct {
 	Name    string    `json:"name"`
 	Body    string    `json:"body"`
 	ReplyTo int64     `json:"reply_to,omitempty"`
+	Website string    `json:"website,omitempty"`
+	Mood    string    `json:"mood,omitempty"`
 }
 
 type WallEntry struct {
@@ -193,19 +195,26 @@ func appendJSON(path string, v any) error {
 func (s *Store) next() int64 { s.nextID++; return s.nextID }
 
 func (s *Store) AddGuestbook(name, body string, replyTo int64) (GuestbookEntry, error) {
-	return s.addGuestbook(name, body, replyTo, time.Now().UTC())
+	return s.addGuestbook(GuestbookEntry{Name: name, Body: body, ReplyTo: replyTo}, time.Now().UTC())
+}
+
+// AddGuestbookEntry stores a visitor entry that may carry the classic optional
+// homepage link and a text-smiley mood. ID and Time are assigned by the store.
+func (s *Store) AddGuestbookEntry(v GuestbookEntry) (GuestbookEntry, error) {
+	return s.addGuestbook(v, time.Now().UTC())
 }
 
 // AddGuestbookAt imports an authored historical entry with its supplied time.
 // It is intended for one-time site bootstrap data, not public requests.
 func (s *Store) AddGuestbookAt(name, body string, replyTo int64, at time.Time) (GuestbookEntry, error) {
-	return s.addGuestbook(name, body, replyTo, at.UTC())
+	return s.addGuestbook(GuestbookEntry{Name: name, Body: body, ReplyTo: replyTo}, at.UTC())
 }
 
-func (s *Store) addGuestbook(name, body string, replyTo int64, at time.Time) (GuestbookEntry, error) {
+func (s *Store) addGuestbook(v GuestbookEntry, at time.Time) (GuestbookEntry, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	v := GuestbookEntry{ID: s.next(), Time: at, Name: name, Body: body, ReplyTo: replyTo}
+	v.ID = s.next()
+	v.Time = at
 	if err := appendJSON(filepath.Join(s.dir, "guestbook.jsonl"), v); err != nil {
 		return GuestbookEntry{}, err
 	}
@@ -246,6 +255,16 @@ func (s *Store) GuestbookPage(page, perPage int) ([]GuestbookEntry, int) {
 		out = append(out, s.guestbook[i])
 	}
 	return out, total
+}
+
+// LatestGuestbook returns the most recently stored entry.
+func (s *Store) LatestGuestbook() (GuestbookEntry, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if len(s.guestbook) == 0 {
+		return GuestbookEntry{}, false
+	}
+	return s.guestbook[len(s.guestbook)-1], true
 }
 
 func (s *Store) GuestbookByID(id int64) (GuestbookEntry, bool) {
@@ -360,6 +379,37 @@ func (s *Store) Notes(prefix string) []Note {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out
+}
+
+// NoteChildren lists the immediate children of a note prefix as a directory
+// would: note paths directly under the prefix and the distinct sub-prefixes.
+// It returns nil, nil when nothing exists under the prefix.
+func (s *Store) NoteChildren(prefix string) (notes []Note, dirs []string) {
+	prefix = strings.Trim(prefix, "/")
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	seen := map[string]bool{}
+	for k, v := range s.notes {
+		rest := k
+		if prefix != "" {
+			if !strings.HasPrefix(k, prefix+"/") {
+				continue
+			}
+			rest = strings.TrimPrefix(k, prefix+"/")
+		}
+		if i := strings.IndexByte(rest, '/'); i >= 0 {
+			d := rest[:i]
+			if !seen[d] {
+				seen[d] = true
+				dirs = append(dirs, d)
+			}
+			continue
+		}
+		notes = append(notes, v)
+	}
+	sort.Slice(notes, func(i, j int) bool { return notes[i].Path < notes[j].Path })
+	sort.Strings(dirs)
+	return notes, dirs
 }
 
 func sanitizeFilename(name string) string {

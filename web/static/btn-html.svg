@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="31" viewBox="0 0 88 31">
+<rect width="88" height="31" fill="#c0c0c0"/><rect x="1" y="1" width="86" height="29" fill="#400040"/>
+<rect x="1" y="1" width="86" height="1" fill="#fff" opacity=".6"/><rect x="1" y="29" width="86" height="1" fill="#000" opacity=".6"/>
+<rect x="3" y="3" width="24" height="25" fill="#ff55dd"/>
+<text x="15" y="21" font-family="Verdana,Arial,sans-serif" font-size="15" font-weight="bold" fill="#400040" text-anchor="middle">H</text>
+<text x="57" y="13" font-family="Verdana,Arial,sans-serif" font-size="7.5" fill="#ffccff" text-anchor="middle">valid-ish</text>
+<text x="57" y="25" font-family="Verdana,Arial,sans-serif" font-size="9" font-weight="bold" fill="#ff55dd" text-anchor="middle">HTML 3.2</text>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="24" viewBox="0 0 60 24" preserveAspectRatio="none">
+<path fill="#ff2200" d="M0 24 Q5 4 10 16 Q15 0 20 14 Q25 6 30 18 Q35 2 40 15 Q45 5 50 17 Q55 3 60 24Z"><animate attributeName="d" dur="0.7s" repeatCount="indefinite" values="M0 24 Q5 4 10 16 Q15 0 20 14 Q25 6 30 18 Q35 2 40 15 Q45 5 50 17 Q55 3 60 24Z;M0 24 Q5 8 10 12 Q15 5 20 18 Q25 1 30 13 Q35 7 40 19 Q45 1 50 13 Q55 8 60 24Z;M0 24 Q5 4 10 16 Q15 0 20 14 Q25 6 30 18 Q35 2 40 15 Q45 5 50 17 Q55 3 60 24Z"/></path>
+<path fill="#ffaa00" d="M0 24 Q7 10 12 18 Q18 8 24 19 Q30 9 36 19 Q42 10 48 19 Q54 9 60 24Z"><animate attributeName="d" dur="0.5s" repeatCount="indefinite" values="M0 24 Q7 10 12 18 Q18 8 24 19 Q30 9 36 19 Q42 10 48 19 Q54 9 60 24Z;M0 24 Q7 13 12 16 Q18 11 24 17 Q30 7 36 17 Q42 13 48 17 Q54 7 60 24Z;M0 24 Q7 10 12 18 Q18 8 24 19 Q30 9 36 19 Q42 10 48 19 Q54 9 60 24Z"/></path>
+<path fill="#ffff66" d="M0 24 Q10 16 15 21 Q22 15 30 21 Q38 15 45 21 Q52 16 60 24Z"/>
+</svg>

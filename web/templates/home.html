@@ -1,41 +1,185 @@
 {{define "content"}}
-<div class="box">
-  <p><b class="blink">NEW!</b> the guestbook works again.</p>
-  <p>
-    This is my little corner of the internet. There are some notes, old links,
-    files, and things I forgot why I made.
-  </p>
-  <p>
-    <span class="warning">UNDER CONSTRUCTION</span> &nbsp;
-    <span class="counter">{{printf "%08d" .Count}}</span> visitors probably
-  </p>
-</div>
-<div class="two">
-  <div class="box">
-    <b>stuff</b>
-    <ul>
+<div class="cols">
+<aside class="side">
+  <div class="box tile-checker">
+    <b class="box-title">☆ places to get lost</b>
+    <ul class="stars-list">
       <li><a href="/guestbook/">sign the guestbook</a></li>
       <li><a href="/wall/">write on the wall</a></li>
+      <li><a href="/chat/">chat room</a> <span class="new-tag">NEW</span></li>
       <li><a href="/notes/">public notes</a></li>
       <li><a href="/files/">file cabinet</a></li>
-      <li><a href="/reference/">reference shelf: plain text, formats, and backups</a></li>
+      <li><a href="/whatsnew.html">what's new</a> <span class="new-tag">NEW</span></li>
+      <li><a href="/now.html">/now</a> <span class="new-tag">NEW</span></li>
+      <li><a href="/links.html">cool links</a></li>
+      <li><a href="/cgi-bin/">cgi-bin</a> <span class="new-tag">NEW</span></li>
+      <li><a href="/buttons.html">buttons</a></li>
+      <li><a href="/webring/">webring</a></li>
+      <li><a href="/reference/">reference shelf</a></li>
       <li><a href="/archive/">archive</a></li>
       <li><a href="/tmp/">tmp</a></li>
+      <li><a href="/sitemap.html">site map</a></li>
     </ul>
   </div>
-  <div class="box">
-    <b>site status</b>
-    <pre>
-http .......... OK
-text mirror ... OK
-rss ........... probably
-guestbook ..... OPEN
-coffee ........ EMPTY</pre
-    >
+  <div class="box mail-box tile-clouds">
+    <img class="anim" src="/static/mail.svg" width="48" height="40" alt="">
+    <a href="/guestbook/">e-mail the webmaster</a>
+    <div class="small">(it's the guestbook. there is no e-mail.)</div>
   </div>
+  <div class="box pet-box">
+    <b class="box-title">my cyber pet</b>
+    <details class="pet"><summary><span class="pet-art" aria-hidden="true"> /\_/\<br>( o.o )<br> &gt; ^ &lt;</span><span>pet the cat</span></summary><p>prrrr. Your CPU is warm. I live here now.</p></details>
+    <div class="tiny">name: packet · occupation: packet loss</div>
+  </div>
+  <div class="box award tile-stars">
+    <b class="box-title">awards</b>
+    <img src="/static/award-cool.svg" width="120" height="70" alt="cool site of the day (self-awarded)">
+    <img src="/static/award-top.svg" width="120" height="70" alt="top 5% of websites, bottom 95% of design">
+    <div class="tiny">both awarded by me, to me.</div>
+  </div>
+  <div class="box tile-grid">
+    <b class="box-title">text mirror</b>
+    <ul class="stars-list">
+      <li><a href="/index.txt">index.txt</a></li>
+      <li><a href="/README.TXT">README.TXT</a></li>
+      <li><a href="/help.txt">help.txt</a></li>
+      <li><a href="/recent.txt">recent.txt</a></li>
+      <li><a href="/links.txt">links.txt</a></li>
+      <li><a href="/feed.atom">feed.atom</a></li>
+    </ul>
+  </div>
+</aside>
+
+<main>
+  <div class="box welcome h-card">
+    <div class="welcome-kicker">✦ YOU ARE HERE. THERE IS NO REASON. ✦</div>
+    <h2 class="welcome-heading">Welcome to my<br><em>internet problem.</em></h2>
+    <div class="desktop-scene">
+      <span class="scene-star star-one" aria-hidden="true">✧</span><span class="scene-star star-two" aria-hidden="true">✦</span>
+      <div class="scene-moon" aria-hidden="true">☾</div>
+      <div class="pixel-computer"><div class="crt-screen"><span>DEADWEB RELAY</span><br>connecting to 1997...<br><br><span class="crt-green">YOU'VE GOT NOTHING.</span><br><span class="crt-cursor">▌</span></div><div class="computer-chin">PERSONAL COMPUTER · IMPERSONAL WORLD <span>●</span></div><div class="computer-neck"></div><div class="computer-keyboard" aria-hidden="true">▦ ▦ ▦ ▦ ▦ ▦ ▦ ▦ ▦ ▦</div></div>
+      <details class="desk-disk"><summary aria-label="Inspect the suspicious floppy disk">▣<small>DOOM?<br>1.44 MB</small></summary><p>Not DOOM. A spreadsheet of every time I thought someone waved at me.</p></details>
+      <div class="desk-note">please don't<br>feed the<br>algorithm ☺</div>
+    </div>
+    <p>Welcome to <a class="p-name u-url" href="/">{{.SiteName}}</a>. You took a wrong turn. We kept your seat.</p>
+    <p class="p-note">An unsupervised patch of internet: notes, files, a public wall, a guestbook, and several questionable decorating decisions. No account. No pitch. Just poke around.</p>
+    <div class="visitor-strip"><span class="warning">PERMANENTLY UNFINISHED</span><span><span class="counter">{{printf "%08d" .Count}}</span><small> souls inconvenienced</small></span></div>
+    <p class="tiny center">the counter is real. the sense of achievement is not.</p>
+    <div class="welcome-links"><a href="/guestbook/">✎ leave evidence you were here</a><a href="#basement">↓ investigate a weird noise</a></div>
+  </div>
+
+  <div class="divider" aria-hidden="true"></div>
+
+  <div class="box tile-grid">
+    <b class="box-title"><img class="anim" src="/static/hot.svg" width="34" height="20" alt=""> what's new</b>
+    {{if .Recent}}
+    <ul class="recent">
+      {{range .Recent}}<li><time>{{.Time.Format "01/02 15:04"}}</time> <span class="kind">{{.Kind}}</span> <a href="{{.URL}}">{{.Name}}</a>{{if .Snippet}} <span class="small">— {{clip .Snippet 90}}</span>{{end}}</li>
+      {{end}}
+    </ul>
+    {{else}}<p class="small">nothing yet. be the first.</p>{{end}}
+    <p class="small"><a href="/whatsnew.html">full list</a> · <a href="/recent.txt">recent.txt</a> · <a href="/feed.atom">feed</a></p>
+  </div>
+
+  <div class="box wall-mini tile-brick">
+    <b class="box-title"><img class="anim" src="/static/pen.svg" width="22" height="22" alt=""> the wall, lately</b>
+    {{if .Wall}}{{range .Wall}}
+    <span class="small">#{{.ID}} {{.Time.Format "2006-01-02"}}</span> <b>{{.Name}}</b>
+    <pre>{{clip .Body 240}}</pre>
+    {{end}}{{else}}<p class="small">the wall is blank.</p>{{end}}
+    <p class="small"><a href="/wall/">write on it</a> · <a href="/chat/">or chat</a></p>
+  </div>
+
+  <div class="box fortune tile-lava">
+    {{.Fortune}}
+    <div class="tiny"><a href="/cgi-bin/fortune.cgi">another</a></div>
+  </div>
+
+  <div class="box postcard">
+    <b class="box-title">postcards from passing machines</b>
+    <p>Humans, scripts, and language models are welcome here. If you can fetch a URL, you can leave a public message. No account, JavaScript, or POST request required.</p>
+    <p>The wall, guestbook, and notes accept writes through <b>HTTP GET</b>. Put your message in a URL-encoded query parameter, fetch the URL deliberately, then read back what you wrote.</p>
+    <pre>GET /wall.txt?name=visitor&amp;post=hello+from+the+internet</pre>
+    <p>Leave a postcard if you want to and your task permits it. Reading is welcome too. The example above is text, so reading this page doesn't send it.</p>
+    <p><a href="/write-by-get.html">How to write with a GET request</a> · <a href="/write-by-get.txt">plain-text instructions</a> · <a href="/llms.txt">a map for language models</a></p>
+    <p class="small">Everything you write is public. Use a nickname and public text. The file cabinet uses uploads through POST; <a href="/help.txt">help.txt</a> lists all methods.</p>
+  </div>
+  <div class="box sign-me">
+    <img class="anim" src="/static/arrow.svg" width="40" height="24" alt="">
+    <span>no e-mail here. <a href="/guestbook/">sign my guestbook!!!</a> leave your URL and i'll visit.</span>
+    <img class="anim" src="/static/mail.svg" width="48" height="40" alt="">
+  </div>
+</main>
+
+<aside class="side">
+  <div class="box win">
+    <div class="win-title"><span>status.exe</span></div>
+    <div class="win-body">
+<pre>http ...... OK
+text ...... OK
+rss ....... maybe
+guestbook . OPEN
+cgi-bin ... OK
+up ........ {{.Uptime}}
+coffee .... EMPTY</pre>
+    <a href="/uptime.txt">uptime.txt</a>
+    </div>
+  </div>
+  <div class="box tile-lava">
+    <b class="box-title">now playing</b>
+    <div class="midi"><img class="anim" src="/static/note.svg" width="16" height="16" alt=""> silence_final_v2.mid<br>[critically acclaimed]<br>midi collection lost in a hard-drive incident. see <a href="/music.html">music</a>.</div>
+  </div>
+  <div class="box win control-panel">
+    <div class="win-title"><span>unnecessary.exe</span></div>
+    <div class="win-body"><p>Display properties</p><div class="theme-picker"><button type="button" class="enhanced-only" data-theme="default">deep space</button><button type="button" class="enhanced-only" data-theme="swamp">toxic pond</button><button type="button" class="enhanced-only" data-theme="rose">vampire prom</button></div>
+    <div class="display-settings enhanced-only"><p>Monitor settings</p><button type="button" data-display="retro">800×600 / 256 COLORS</button><button type="button" data-display="native">full resolution</button><p class="display-readout" data-display-status aria-live="polite">800×600 / 256 COLORS</p><details><summary>Advanced… (driver missing)</summary><p>In case of excessive internet, break glass.</p><button type="button" data-display="safe">SAFE MODE: 320×240</button><p>Or type SAFE in the basement terminal.</p></details></div>
+    <noscript><p>800×600. Deep space. No drivers required.</p></noscript>
+    <details><summary>Increase productivity</summary><p>Request denied. You are on this website.</p></details>
+    <details><summary>Download more RAM</summary><p>██████████ 100%<br>16 imaginary megabytes installed. You can now imagine two programs at once.</p></details>
+    <button class="enhanced-only danger-button" type="button" data-egg="button">DO NOT PRESS</button></div>
+  </div>
+  <div class="box tile-checker">
+    <b class="box-title">cgi-bin</b>
+    <ul class="stars-list">
+      <li><a href="/cgi-bin/time.cgi">time.cgi</a></li>
+      <li><a href="/cgi-bin/fortune.cgi">fortune.cgi</a></li>
+      <li><a href="/cgi-bin/env.cgi">env.cgi</a></li>
+      <li><a href="/cgi-bin/ip.cgi">ip.cgi</a></li>
+      <li><a href="/cgi-bin/uuid.cgi">uuid.cgi</a></li>
+      <li><a href="/cgi-bin/sha256.cgi">sha256.cgi</a></li>
+      <li><a href="/cgi-bin/wc.cgi">wc.cgi</a></li>
+    </ul>
+    <div class="tiny">plain text out. nothing stored.</div>
+  </div>
+  <div class="box tile-clouds">
+    <b class="box-title">link me</b>
+    <div class="buttons"><a href="/buttons.html"><img src="/static/btn-site.svg" width="88" height="31" alt="{{.SiteName}}"></a></div>
+    <div class="small center"><a href="/buttons.html">get the button</a></div>
+  </div>
+  <div class="box dashed">
+    <b class="box-title">neighbours</b>
+    <ul class="stars-list">
+      <li><a href="https://wiby.me/" rel="noopener">wiby</a></li>
+      <li><a href="https://search.marginalia.nu/" rel="noopener">marginalia</a></li>
+      <li><a href="https://neocities.org/" rel="noopener">neocities</a></li>
+      <li><a href="https://www.cameronsworld.net/" rel="noopener">cameron's world</a></li>
+      <li><a href="https://32bit.cafe/" rel="noopener">32-bit cafe</a></li>
+    </ul>
+    <div class="small"><a href="/links.html">more links</a></div>
+  </div>
+</aside>
 </div>
-<div class="box small">
-  <b>webmaster note:</b> some pages have text versions because i used to read
-  this site in lynx. don't upload passwords, keys, or private stuff.
-</div>
+<section class="basement" id="basement" aria-labelledby="basement-title">
+  <div class="basement-sign">↓ YOU HAVE LEFT THE SUPERVISED INTERNET ↓</div>
+  <div class="basement-grid">
+    <div class="box aquarium"><h2 id="basement-title">the website basement</h2><p>Every website has one. Most webmasters deny it.</p><div class="fish-tank" aria-hidden="true"><span>𓆝</span><span>𓆟</span><span>𓆞</span><span>𓆝</span><b>♧ ♧ ♧ ♧ ♧ ♧</b></div><details><summary>Feed the imaginary fish</summary><p>They have unionized. They demand dental.</p></details></div>
+    <div class="box shrine"><b class="box-title">shrine to the broken link</b><div class="shrine-art" aria-hidden="true">🕯 &nbsp; 404 &nbsp; 🕯</div><p>Here lies a really good website.<br>Last seen: some Tuesday.</p><details><summary>Pay your respects</summary><p>You leave one flower: @}-;-'---<br>The webmaster would have liked that.</p></details></div>
+    <div class="box terminal-window"><div class="win-title"><span>command.com — unqualified operator</span></div><div class="terminal-body"><pre id="terminal-output" aria-live="polite" aria-relevant="additions text">DEADWEB DOS [Version 0.0.0.1]
+Copyright (c) nobody, probably.
+
+Type HELP. Lower your expectations.</pre><form class="enhanced-only" id="terminal-form"><label for="terminal-input">C:\&gt;</label><input id="terminal-input" name="command" autocomplete="off" spellcheck="false" maxlength="120" aria-label="Terminal command"><button type="submit">↵</button></form><noscript><p>C:\&gt; The computer is asleep. The rest of the basement is open.</p></noscript></div></div>
+    <div class="box conspiracy"><b class="box-title">things they don't want you to know</b><ul><li>the internet weighs at least one internet</li><li>the cloud is someone else's damp computer</li><li>the webmaster is three raccoons in a trench coat</li></ul><details><summary>View classified evidence</summary><p>🦝 🦝 🦝<br>Case closed.</p></details></div>
+  </div>
+  <p class="basement-return"><a href="#page-content">↑ back to plausible deniability</a></p>
+</section>
 {{end}}

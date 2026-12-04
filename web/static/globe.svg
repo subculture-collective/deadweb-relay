@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="-20 -20 40 40">
+<circle r="18" fill="#003399" stroke="#66ffff" stroke-width="1.5"/>
+<g fill="none" stroke="#66ffff" stroke-width="1">
+<ellipse rx="18" ry="6"/><line x1="-18" x2="18"/>
+<path d="M-15 -10 H15 M-15 10 H15"/>
+<ellipse ry="18" rx="4"><animate attributeName="rx" values="0;18;0" dur="2s" repeatCount="indefinite"/></ellipse>
+<ellipse ry="18" rx="12"><animate attributeName="rx" values="12;6;0;6;12;18;12" dur="2s" repeatCount="indefinite"/></ellipse>
+</g>
+<g fill="#33ff66" opacity=".85"><path d="M-10 -8 q4 -4 8 0 q2 5 -3 7 q-4 1 -5 -7z"><animateTransform attributeName="transform" type="translate" values="-8 0;10 0" dur="2s" repeatCount="indefinite"/></path></g>
+<text y="4" font-family="Impact,'Arial Black',sans-serif" font-size="9" fill="#ffff00" text-anchor="middle">WWW</text>
+</svg>

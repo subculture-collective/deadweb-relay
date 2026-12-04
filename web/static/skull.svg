@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="40" viewBox="0 0 36 40">
+<g><path d="M18 2 C6 2 2 10 2 17 C2 23 6 26 8 27 L8 34 L28 34 L28 27 C30 26 34 23 34 17 C34 10 30 2 18 2Z" fill="#eeeeee" stroke="#000" stroke-width="1.5"/>
+<circle cx="11" cy="17" r="4.5" fill="#000"/><circle cx="25" cy="17" r="4.5" fill="#000"/>
+<circle cx="11" cy="17" r="1.5" fill="#33ff66"><animate attributeName="fill" values="#33ff66;#ff00ff;#66ffff;#33ff66" dur="1.2s" repeatCount="indefinite"/></circle>
+<circle cx="25" cy="17" r="1.5" fill="#33ff66"><animate attributeName="fill" values="#33ff66;#ff00ff;#66ffff;#33ff66" dur="1.2s" repeatCount="indefinite"/></circle>
+<path d="M16 24 L18 21 L20 24Z" fill="#000"/>
+<path d="M12 30 V34 M16 30 V34 M20 30 V34 M24 30 V34" stroke="#000" stroke-width="1.2"/>
+<animateTransform attributeName="transform" type="rotate" values="-6 18 20;6 18 20;-6 18 20" dur="1.6s" repeatCount="indefinite"/></g>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="31" viewBox="0 0 88 31">
+<rect width="88" height="31" fill="#c0c0c0"/><rect x="1" y="1" width="86" height="29" fill="#202020"/>
+<rect x="1" y="1" width="86" height="1" fill="#fff" opacity=".6"/><rect x="1" y="29" width="86" height="1" fill="#000" opacity=".6"/>
+<text x="44" y="13" font-family="Verdana,Arial,sans-serif" font-size="8" fill="#eee" text-anchor="middle">best viewed at</text>
+<text x="44" y="25" font-family="Verdana,Arial,sans-serif" font-size="10" font-weight="bold" fill="#66ffff" text-anchor="middle">800 x 600</text>
+</svg>
