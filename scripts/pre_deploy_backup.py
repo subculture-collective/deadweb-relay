@@ -22,7 +22,7 @@ import uuid
 
 CONTAINER = "deadweb-relay-relay-1"
 REPOSITORY = "subculture-collective/deadweb-relay"
-ROOT = Path.home() / ".local/state/fleet-deploy/deadweb-relay/backups"
+ROOT = Path("/srv/apps/deadweb-relay/deploy/state/backups")
 LABEL = "tv.subcult.deadweb-restore"
 LIMIT = 256 * 1024**2
 

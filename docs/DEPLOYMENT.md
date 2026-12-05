@@ -26,7 +26,7 @@ fixture cleanup is retried on the next hook invocation; fixtures are removed
 only when their per-run ownership label matches.
 
 Backups, manifests and receipts remain private under
-`~/.local/state/fleet-deploy/deadweb-relay/backups/` on Dozor. These are local
+`/srv/apps/deadweb-relay/deploy/state/backups/` on Dozor. These are local
 rollback copies. Off-host disaster recovery and retention are separate operator
 work. Diagnostics can contain private content and must stay on the host.
 
