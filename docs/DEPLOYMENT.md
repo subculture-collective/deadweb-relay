@@ -21,6 +21,17 @@ waits up to 60 seconds for the container to report healthy again before it
 returns. Without that wait, a redeploy of the same image failed: Compose kept
 the container and saw the unhealthy state.
 
+The Dozor profile runs the hook from
+`/usr/local/lib/fleet-deploy/deadweb-relay/<sha256>/backup.py`, where
+`<sha256>` is the hash of the installed `scripts/pre_deploy_backup.py`. A
+rollback of the host profile must keep `pre_deploy_command` on a hook with the
+health wait: one installed from commit `16388ba` (#17) or later. The older
+hook folders kept on Dozor (`0a666a9f…`, `0c12da24…` and the retired
+home-directory copy `c33daa76…`) lack the wait, and the
+`profile.json.before-*` backups point at them. Restoring one of those backups
+as it is brings back the same-image failure. Restore it under the app's
+`deploy.lock`, then set `pre_deploy_command` back to the current hook.
+
 The hook validates the archive and restores it into an isolated container using
 the candidate image, a separate volume, no network and temporary credentials.
 It checks the original bytes, serving UID, configured site name, health and
