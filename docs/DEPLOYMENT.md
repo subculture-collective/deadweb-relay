@@ -15,7 +15,11 @@ Before replacing the relay image, the operator-installed copy of
 pauses the existing container while streaming the Docker archive. A separate
 user-systemd timer resumes that exact container if the backup process is killed.
 The user manager must have lingering enabled. The copy is bounded to 256 MiB
-and 20 seconds; failure stops deployment before image activation.
+and 20 seconds; failure stops deployment before image activation. Docker
+reports a paused container unhealthy until its next health probe, so the hook
+waits up to 60 seconds for the container to report healthy again before it
+returns. Without that wait, a redeploy of the same image failed: Compose kept
+the container and saw the unhealthy state.
 
 The hook validates the archive and restores it into an isolated container using
 the candidate image, a separate volume, no network and temporary credentials.

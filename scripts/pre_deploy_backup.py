@@ -162,6 +162,21 @@ def recover():
         save(path, record)
 
 
+def wait_healthy(container, seconds=60):
+    """Pausing stops Docker's health monitor, which then reports the container
+    unhealthy until its next probe, up to one interval after unpausing. A deploy
+    that keeps the same image does not recreate the container, so `compose up
+    --wait` would see that state and fail. Wait for the next probe instead."""
+    deadline = time.monotonic() + seconds
+    while True:
+        health = inspect(container)["State"].get("Health")
+        if health is None or health["Status"] == "healthy":
+            return
+        if time.monotonic() >= deadline:
+            raise RuntimeError("Source is not healthy after the snapshot")
+        time.sleep(1)
+
+
 def http(container, path):
     return command(["docker", "exec", container, "wget", "-q", "-T", "3", "-O", "-",
                     "--header=Accept: text/html", "http://127.0.0.1:8080" + path], timeout=5)
@@ -263,6 +278,7 @@ def backup(qualify_current=False):
         cleanup(record)
     record["status"] = "complete"
     save(receipt, record)
+    wait_healthy(original["Id"])
     return {"backup": str(folder / "data.tar"), "receipt": str(receipt), "files": record["files"],
             "archive_sha256": record["archive_sha256"], "isolated_restore": "passed", "mode": record["mode"]}
 

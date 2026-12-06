@@ -5,7 +5,9 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 
+import pre_deploy_backup
 from pre_deploy_backup import inventory
 
 
@@ -49,6 +51,28 @@ class ArchiveTests(unittest.TestCase):
             inventory(path)
         with self.assertRaises(ValueError):
             inventory(self.archive([("events.jsonl", b"invalid json\n")]))
+
+
+class HealthWaitTests(unittest.TestCase):
+    def states(self, *statuses):
+        return [{"State": {"Health": {"Status": s}} if s else {"State": {}}} for s in statuses]
+
+    def test_waits_for_the_probe_after_unpause(self):
+        with mock.patch.object(pre_deploy_backup, "inspect", side_effect=self.states("unhealthy", "unhealthy", "healthy")) as inspect, \
+                mock.patch.object(pre_deploy_backup.time, "sleep"):
+            pre_deploy_backup.wait_healthy("id")
+        self.assertEqual(inspect.call_count, 3)
+
+    def test_container_without_healthcheck_needs_no_wait(self):
+        with mock.patch.object(pre_deploy_backup, "inspect", side_effect=self.states(None)):
+            pre_deploy_backup.wait_healthy("id")
+
+    def test_refuses_when_health_does_not_return(self):
+        with mock.patch.object(pre_deploy_backup, "inspect", side_effect=self.states("unhealthy", "unhealthy")), \
+                mock.patch.object(pre_deploy_backup.time, "sleep"), \
+                mock.patch.object(pre_deploy_backup.time, "monotonic", side_effect=[0, 1, 61]), \
+                self.assertRaises(RuntimeError):
+            pre_deploy_backup.wait_healthy("id")
 
 
 if __name__ == "__main__":
