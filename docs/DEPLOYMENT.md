@@ -1,13 +1,13 @@
-# Dozor deployment
+# Production server deployment
 
 Gitea CI runs the Go checks, backup archive tests and an isolated image smoke
 check for pull requests. A verified push to `main` then deploys the exact commit
-to the existing Dozor service at `https://www2.onnwee.me`. A manual dispatch can
+to the existing production server service at `https://www2.onnwee.me`. A manual dispatch can
 retry the current commit, reusing an image already accepted by the host.
 
 The app key can invoke only the host's pinned fleet receiver and Deadweb
 profile. `HOMELAB_DEPLOY_KEY` and `HOMELAB_KNOWN_HOSTS` are repository secrets;
-runtime credentials stay on Dozor. The operator owns key rotation and the host
+runtime credentials stay on the production server. The operator owns key rotation and the host
 profile. Pull requests cannot use the deployment steps.
 
 Before replacing the relay image, the operator-installed copy of
@@ -21,12 +21,12 @@ waits up to 60 seconds for the container to report healthy again before it
 returns. Without that wait, a redeploy of the same image failed: Compose kept
 the container and saw the unhealthy state.
 
-The Dozor profile runs the hook from
+The production server profile runs the hook from
 `/usr/local/lib/fleet-deploy/deadweb-relay/<sha256>/backup.py`, where
 `<sha256>` is the hash of the installed `scripts/pre_deploy_backup.py`. A
 rollback of the host profile must keep `pre_deploy_command` on a hook with the
 health wait: one installed from commit `16388ba` (#17) or later. The older
-hook folders kept on Dozor (`0a666a9f…`, `0c12da24…` and the retired
+hook folders kept on the production server (`0a666a9f…`, `0c12da24…` and the retired
 home-directory copy `c33daa76…`) lack the wait, and the
 `profile.json.before-*` backups point at them. Restoring one of those backups
 as it is brings back the same-image failure. Restore it under the app's
@@ -41,7 +41,7 @@ fixture cleanup is retried on the next hook invocation; fixtures are removed
 only when their per-run ownership label matches.
 
 Backups, manifests and receipts remain private under
-`/srv/apps/deadweb-relay/deploy/state/backups/` on Dozor. These are local
+`/srv/apps/deadweb-relay/deploy/state/backups/` on the production server. These are local
 rollback copies. Off-host disaster recovery and retention are separate operator
 work. Diagnostics can contain private content and must stay on the host.
 
